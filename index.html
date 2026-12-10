@@ -439,3 +439,490 @@
     <section id="scrLookReady" class="card center-screen hide">
       <h2>Player 1: Looker</h2>
       <p id="lookReadyDesc">Make sure Player 2 isn't peeking! You'll get 10 seconds to study all 9 tiles.</p>
+      <button class="btn btn-good" id="btnStartLook" style="min-width:210px;">Show Grid</button>
+    </section>
+
+    <!-- LOOK PHASE -->
+    <section id="scrLook" class="card hide">
+      <div class="timer-wrap">
+        <span>Memorize the 9 tiles!</span>
+        <span id="lookTimer" style="font-family:monospace;">10s</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="lookBar"></div></div>
+      <div class="grid" id="lookGrid"></div>
+      <button class="btn btn-ghost btn-full" id="btnHideEarly">I'm Ready to Write →</button>
+    </section>
+
+    <!-- WRITE NOTE PHASE -->
+    <section id="scrWrite" class="card hide">
+      <h2>Write Your Short Note</h2>
+      <p>The grid is hidden! Give Player 2 the smartest clue you can fit.</p>
+
+      <div class="char-row">
+        <label for="noteInput" style="margin:0;">Your Note</label>
+        <span id="charCount" style="font-family:monospace; font-size:0.85rem; color:var(--warn); font-weight:700;">0 / 25</span>
+      </div>
+      <input id="noteInput" type="text" placeholder="e.g. 1RS 2BT 3GC..." autocomplete="off" />
+
+      <button class="btn btn-good btn-full" id="btnLockNote" style="margin-top:14px;">Lock Note &amp; Continue →</button>
+    </section>
+
+    <!-- PASS PRIVACY SCREEN (1 Chromebook) -->
+    <section id="scrPass" class="card center-screen hide">
+      <h2>Note Locked!</h2>
+      <p>Pass the Chromebook to <strong>Player 2 (Picker)</strong>.</p>
+      <button class="btn" id="btnStartPick" style="min-width:220px;">I'm Player 2 — Start</button>
+    </section>
+
+    <!-- MULTI-CHROMEBOOK HANDOFF SCREEN -->
+    <section id="scrHandoff" class="card hide">
+      <h2>Send to Player 2</h2>
+      <p>Copy the link below and send it to your friend—or just tell them your Room Code and Note out loud.</p>
+
+      <div class="note-box">
+        <label style="margin:0;">Room &amp; Your Locked Note</label>
+        <div style="font-size:0.85rem; color:var(--accent); margin-top:4px; font-weight:700;" id="handoffMeta"></div>
+        <div class="note-text" id="handoffNote"></div>
+      </div>
+
+      <div class="row">
+        <button class="btn btn-good" id="btnCopyLink" style="flex:1;">Copy Share Link</button>
+        <button class="btn btn-ghost" id="btnHandoffNext">Next Round →</button>
+      </div>
+      <p id="copyMsg" style="font-size:0.85rem; color:var(--good); margin:0;" class="hide">Link copied! Paste it to your friend.</p>
+    </section>
+
+    <!-- PICK PHASE & RESULTS -->
+    <section id="scrPick" class="card hide">
+      <div id="resultBanner" class="score-banner hide">
+        <span id="resultText"></span>
+        <span id="resultPts"></span>
+      </div>
+
+      <div class="note-box" id="pickerNoteWrap">
+        <label style="margin:0;">Player 1's Short Note</label>
+        <div class="note-text" id="pickerNoteText"></div>
+      </div>
+
+      <div id="manualNoteWrap" class="hide" style="margin-bottom:12px;">
+        <label for="manualNoteInput">Optional: Type Player 1's Note Here</label>
+        <input id="manualNoteInput" type="text" placeholder="If Player 1 read their note out loud..." />
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <label style="margin:0;">Find These 3 Targets</label>
+        <span id="picksLeft" style="font-size:0.82rem; font-weight:700; color:var(--accent);">3 picks left</span>
+      </div>
+      <div class="targets" id="targetsList"></div>
+
+      <div class="grid" id="pickGrid"></div>
+
+      <div id="roundDoneBar" class="hide">
+        <hr class="divider" />
+        <p style="font-size:0.85rem; margin-bottom:10px;">
+          Green = hit · Red = wrong · Dashed yellow = missed target. Swap roles for the next round!
+        </p>
+        <button class="btn btn-good btn-full" id="btnNextRound">Next Round (Swap Roles) →</button>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DIFFS = {
+      easy:   { seconds: 12, chars: 30, label: "Easy" },
+      normal: { seconds: 10, chars: 25, label: "Normal" },
+      hard:   { seconds: 7,  chars: 18, label: "Hard" }
+    };
+
+    const COLORS = [
+      { id: "red",    name: "Red",    cls: "c-red" },
+      { id: "blue",   name: "Blue",   cls: "c-blue" },
+      { id: "green",  name: "Green",  cls: "c-green" },
+      { id: "yellow", name: "Yellow", cls: "c-yellow" }
+    ];
+
+    const SHAPES = [
+      { id: "star",     name: "Star",     sym: "★" },
+      { id: "circle",   name: "Circle",   sym: "●" },
+      { id: "triangle", name: "Triangle", sym: "▲" },
+      { id: "square",   name: "Square",   sym: "■" }
+    ];
+
+    const ROOM_WORDS = ["NOTE", "STAR", "GRID", "CLUE", "CODE", "MIND", "FLIP", "SWAP"];
+
+    let state = {
+      mode: "pass",
+      diff: "normal",
+      room: "NOTE-42",
+      round: 1,
+      totalScore: 0,
+      totalPossible: 0,
+      tiles: [],
+      targets: [],
+      picks: [],
+      note: "",
+      timerId: null
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function makeRNG(seedStr) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      let a = h >>> 0;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function shuffle(arr, rng) {
+      const out = arr.slice();
+      for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+
+    function randomRoomCode() {
+      const w = ROOM_WORDS[Math.floor(Math.random() * ROOM_WORDS.length)];
+      const n = Math.floor(Math.random() * 90) + 10;
+      return `${w}-${n}`;
+    }
+
+    function buildBoard() {
+      const seed = `${state.room.toUpperCase()}::R${state.round}::${state.diff}`;
+      const rng = makeRNG(seed);
+
+      const deck = [];
+      for (const c of COLORS) {
+        for (const s of SHAPES) {
+          deck.push({
+            color: c.name,
+            cls: c.cls,
+            shape: s.name,
+            sym: s.sym,
+            label: `${c.name} ${s.name}`
+          });
+        }
+      }
+
+      state.tiles = shuffle(deck, rng).slice(0, 9);
+      state.targets = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], rng).slice(0, 3);
+      state.picks = [];
+    }
+
+    function stopTimer() {
+      if (state.timerId) {
+        clearInterval(state.timerId);
+        state.timerId = null;
+      }
+    }
+
+    function showScreen(screenId) {
+      stopTimer();
+      ["scrHome", "scrMulti", "scrLookReady", "scrLook", "scrWrite", "scrPass", "scrHandoff", "scrPick"]
+        .forEach((id) => $(id).classList.toggle("hide", id !== screenId));
+
+      const onHome = screenId === "scrHome";
+      $("topBar").classList.toggle("hide", onHome);
+
+      $("pillRound").textContent = `ROUND ${state.round}`;
+      $("pillScore").textContent = `SCORE ${state.totalScore}/${state.totalPossible}`;
+      $("pillScore").classList.toggle("hide", state.mode === "multi" && state.totalPossible === 0);
+      $("pillRoom").textContent = state.room;
+      $("pillRoom").classList.toggle("hide", state.mode !== "multi");
+    }
+
+    function openLookReady() {
+      buildBoard();
+      state.note = "";
+      const cfg = DIFFS[state.diff];
+      $("lookReadyDesc").textContent =
+        `Make sure Player 2 isn't peeking! You get ${cfg.seconds} seconds to study all 9 tiles, then write a ${cfg.chars}-character note.`;
+      showScreen("scrLookReady");
+    }
+
+    function startLookTimer() {
+      const cfg = DIFFS[state.diff];
+      renderLookGrid();
+      showScreen("scrLook");
+
+      $("lookTimer").textContent = `${cfg.seconds}s`;
+      $("lookBar").style.width = "100%";
+
+      const start = Date.now();
+      state.timerId = setInterval(() => {
+        const elapsed = (Date.now() - start) / 1000;
+        const left = Math.max(0, cfg.seconds - elapsed);
+        $("lookTimer").textContent = `${Math.ceil(left)}s`;
+        $("lookBar").style.width = `${(left / cfg.seconds) * 100}%`;
+        if (left <= 0) {
+          openWritePhase();
+        }
+      }, 80);
+    }
+
+    function renderLookGrid() {
+      const grid = $("lookGrid");
+      grid.innerHTML = "";
+      state.tiles.forEach((t, idx) => {
+        const el = document.createElement("div");
+        el.className = "tile";
+        el.innerHTML = `
+          <span class="tile-num">${idx + 1}</span>
+          <div class="symbol ${t.cls}">${t.sym}</div>
+          <div class="sym-label">${t.label}</div>
+        `;
+        grid.appendChild(el);
+      });
+    }
+
+    function openWritePhase() {
+      const cfg = DIFFS[state.diff];
+      const inp = $("noteInput");
+      inp.value = "";
+      inp.maxLength = cfg.chars;
+      updateCharCount();
+      showScreen("scrWrite");
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    function updateCharCount() {
+      const cfg = DIFFS[state.diff];
+      $("charCount").textContent = `${$("noteInput").value.length} / ${cfg.chars}`;
+    }
+
+    function lockNote() {
+      state.note = $("noteInput").value.trim() || "(no note left!)";
+      if (state.mode === "pass") {
+        showScreen("scrPass");
+      } else {
+        $("handoffMeta").textContent = `Room ${state.room} · Round ${state.round} (${DIFFS[state.diff].label})`;
+        $("handoffNote").textContent = state.note;
+        $("copyMsg").classList.add("hide");
+        showScreen("scrHandoff");
+      }
+    }
+
+    function buildShareURL() {
+      const params = new URLSearchParams({
+        room: state.room,
+        round: String(state.round),
+        diff: state.diff,
+        note: state.note
+      });
+      return `${window.location.origin}${window.location.pathname}#${params.toString()}`;
+    }
+
+    function openPickPhase(hasNote) {
+      $("resultBanner").classList.add("hide");
+      $("roundDoneBar").classList.add("hide");
+
+      if (hasNote) {
+        $("pickerNoteWrap").classList.remove("hide");
+        $("manualNoteWrap").classList.add("hide");
+        $("pickerNoteText").textContent = state.note;
+      } else {
+        $("pickerNoteWrap").classList.add("hide");
+        $("manualNoteWrap").classList.remove("hide");
+        $("manualNoteInput").value = "";
+      }
+
+      renderPickUI();
+      showScreen("scrPick");
+    }
+
+    function handlePick(idx) {
+      if (state.picks.length >= 3 || state.picks.includes(idx)) return;
+      state.picks.push(idx);
+
+      if (state.picks.length === 3) {
+        const hits = state.picks.filter((i) => state.targets.includes(i)).length;
+        state.totalScore += hits;
+        state.totalPossible += 3;
+        $("pillScore").textContent = `SCORE ${state.totalScore}/${state.totalPossible}`;
+        $("pillScore").classList.remove("hide");
+
+        const banner = $("resultBanner");
+        banner.className = "score-banner " + (hits === 3 ? "great" : hits === 2 ? "ok" : "low");
+        $("resultText").textContent =
+          hits === 3 ? "Perfect! 3 for 3!" :
+          hits === 2 ? "Nice teamwork!" :
+          hits === 1 ? "Close — 1 found!" : "Tough round — 0 found!";
+        $("resultPts").textContent = `${hits} / 3`;
+        banner.classList.remove("hide");
+        $("roundDoneBar").classList.remove("hide");
+      }
+
+      renderPickUI();
+    }
+
+    function renderPickUI() {
+      const done = state.picks.length >= 3;
+      const left = 3 - state.picks.length;
+      $("picksLeft").textContent = done ? "Round complete" : `${left} pick${left === 1 ? "" : "s"} left`;
+
+      const tList = $("targetsList");
+      tList.innerHTML = "";
+      state.targets.forEach((tIdx) => {
+        const t = state.tiles[tIdx];
+        const found = state.picks.includes(tIdx);
+        const chip = document.createElement("div");
+        chip.className = "target-chip" + (found ? " found" : "");
+        chip.innerHTML = `<span class="${t.cls}" style="font-size:1.15rem;">${t.sym}</span><span>${t.label}</span>`;
+        tList.appendChild(chip);
+      });
+
+      const grid = $("pickGrid");
+      grid.innerHTML = "";
+      state.tiles.forEach((t, idx) => {
+        const picked = state.picks.includes(idx);
+        const isTarget = state.targets.includes(idx);
+        const showFace = picked || done;
+
+        const el = document.createElement("div");
+        el.className = "tile";
+
+        if (!showFace) {
+          el.classList.add("clickable");
+          el.innerHTML = `<div class="tile-hidden-num">${idx + 1}</div>`;
+          el.addEventListener("click", () => handlePick(idx));
+        } else {
+          if (picked && isTarget) el.classList.add("hit");
+          else if (picked && !isTarget) el.classList.add("miss");
+          else if (!picked && isTarget && done) el.classList.add("missed-target");
+
+          el.innerHTML = `
+            <span class="tile-num">${idx + 1}</span>
+            <div class="symbol ${t.cls}">${t.sym}</div>
+            <div class="sym-label">${t.label}</div>
+          `;
+        }
+        grid.appendChild(el);
+      });
+    }
+
+    $("diffSeg").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-diff]");
+      if (!btn) return;
+      state.diff = btn.dataset.diff;
+      $("diffSeg").querySelectorAll("button").forEach((b) =>
+        b.classList.toggle("active", b.dataset.diff === state.diff)
+      );
+    });
+
+    $("btnPassPlay").addEventListener("click", () => {
+      state.mode = "pass";
+      state.room = randomRoomCode();
+      state.round = 1;
+      state.totalScore = 0;
+      state.totalPossible = 0;
+      openLookReady();
+    });
+
+    $("btnMultiSetup").addEventListener("click", () => {
+      state.mode = "multi";
+      $("roomInput").value = state.room;
+      $("roundInput").value = state.round;
+      showScreen("scrMulti");
+    });
+
+    $("btnRandRoom").addEventListener("click", () => {
+      $("roomInput").value = randomRoomCode();
+    });
+
+    $("btnMultiLooker").addEventListener("click", () => {
+      state.mode = "multi";
+      state.room = ($("roomInput").value.trim() || randomRoomCode()).toUpperCase();
+      state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
+      openLookReady();
+    });
+
+    $("btnMultiPicker").addEventListener("click", () => {
+      state.mode = "multi";
+      state.room = ($("roomInput").value.trim() || "NOTE-42").toUpperCase();
+      state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
+      state.note = "";
+      buildBoard();
+      openPickPhase(false);
+    });
+
+    $("btnStartLook").addEventListener("click", startLookTimer);
+    $("btnHideEarly").addEventListener("click", openWritePhase);
+    $("noteInput").addEventListener("input", updateCharCount);
+    $("noteInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") lockNote();
+    });
+    $("btnLockNote").addEventListener("click", lockNote);
+    $("btnStartPick").addEventListener("click", () => openPickPhase(true));
+
+    $("btnCopyLink").addEventListener("click", async () => {
+      const url = buildShareURL();
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        const tmp = document.createElement("input");
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      $("copyMsg").classList.remove("hide");
+    });
+
+    $("btnHandoffNext").addEventListener("click", () => {
+      state.round += 1;
+      $("roundInput").value = state.round;
+      showScreen("scrMulti");
+    });
+
+    $("btnNextRound").addEventListener("click", () => {
+      state.round += 1;
+      if (state.mode === "pass") {
+        openLookReady();
+      } else {
+        $("roundInput").value = state.round;
+        showScreen("scrMulti");
+      }
+    });
+
+    $("btnHome").addEventListener("click", () => {
+      if (window.location.hash) {
+        history.replaceState(null, "", window.location.pathname);
+      }
+      showScreen("scrHome");
+    });
+
+    function checkShareLink() {
+      if (!window.location.hash || window.location.hash.length < 2) return;
+      const params = new URLSearchParams(window.location.hash.slice(1));
+      const room = params.get("room");
+      if (!room) return;
+
+      state.mode = "multi";
+      state.room = room.toUpperCase();
+      state.round = Math.max(1, parseInt(params.get("round"), 10) || 1);
+      state.diff = DIFFS[params.get("diff")] ? params.get("diff") : "normal";
+      state.note = params.get("note") || "";
+
+      $("diffSeg").querySelectorAll("button").forEach((b) =>
+        b.classList.toggle("active", b.dataset.diff === state.diff)
+      );
+
+      buildBoard();
+      openPickPhase(Boolean(state.note));
+    }
+
+    checkShareLink();
+  </script>
+</body>
+</html>
