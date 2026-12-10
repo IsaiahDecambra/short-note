@@ -31,6 +31,27 @@
         }
       }
     },
+    "lobbies": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+        "$player": {
+          ".validate": "newData.hasChildren(['name', 'updatedAt'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "role": {
+            ".validate": "newData.val() === '' || newData.val() === 'looker' || newData.val() === 'picker'"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     ".read": false,
     ".write": false
   }

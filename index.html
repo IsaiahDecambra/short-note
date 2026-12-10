@@ -6,16 +6,16 @@
   <title>Short Note</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --panel: #1e293b;
-      --tile: #0b1324;
-      --border: #334155;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --good: #22c55e;
-      --bad: #ef4444;
-      --warn: #f59e0b;
+      --bg: #f5f5f3;
+      --panel: #ffffff;
+      --tile: #ffffff;
+      --border: #d6d6d0;
+      --text: #111111;
+      --muted: #595959;
+      --accent: #1d4ed8;
+      --good: #15803d;
+      --bad: #b91c1c;
+      --warn: #92400e;
     }
 
     * { box-sizing: border-box; }
@@ -40,15 +40,13 @@
     .card {
       background: var(--panel);
       border: 1px solid var(--border);
-      border-radius: 16px;
+      border-radius: 12px;
       padding: 22px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
 
     h1 {
       margin: 0 0 6px;
       font-size: 1.85rem;
-      letter-spacing: -0.5px;
     }
 
     h2 {
@@ -82,34 +80,38 @@
       font-size: 0.78rem;
       font-weight: 700;
       padding: 5px 10px;
-      border-radius: 999px;
-      background: #0f172a;
+      border-radius: 8px;
+      background: #ffffff;
       border: 1px solid var(--border);
       color: var(--accent);
       text-transform: uppercase;
     }
 
     .btn {
-      background: #2563eb;
+      background: var(--accent);
       color: #fff;
-      border: none;
+      border: 1px solid var(--accent);
       padding: 11px 16px;
-      border-radius: 10px;
+      border-radius: 8px;
       font-weight: 700;
       font-size: 0.95rem;
       cursor: pointer;
-      transition: transform 0.08s ease, opacity 0.15s ease;
     }
-    .btn:hover { opacity: 0.92; }
-    .btn:active { transform: scale(0.98); }
+    .btn:hover { opacity: 0.88; }
     .btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-full { width: 100%; }
-    .btn-good { background: #16a34a; }
+    .btn-good { background: var(--good); border-color: var(--good); }
     .btn-ghost {
-      background: transparent;
+      background: #ffffff;
       border: 1px solid var(--border);
       color: var(--text);
+    }
+    .btn-ghost:hover { border-color: var(--text); opacity: 1; }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
     }
 
     .seg {
@@ -120,19 +122,19 @@
     }
 
     .seg button {
-      background: #0f172a;
+      background: #ffffff;
       color: var(--muted);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 8px;
       padding: 10px 8px;
       font-weight: 700;
       font-size: 0.85rem;
       cursor: pointer;
     }
     .seg button.active {
-      background: #1d4ed8;
+      background: var(--accent);
       color: #fff;
-      border-color: #60a5fa;
+      border-color: var(--accent);
     }
 
     .mode-grid {
@@ -146,16 +148,15 @@
     }
 
     .mode-btn {
-      background: #0f172a;
-      border: 2px solid var(--border);
-      border-radius: 12px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
       padding: 14px;
       text-align: left;
       color: var(--text);
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.08s ease;
     }
-    .mode-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .mode-btn:hover { border-color: var(--text); }
     .mode-btn strong { display: block; font-size: 1rem; margin-bottom: 4px; }
     .mode-btn span { font-size: 0.82rem; color: var(--muted); line-height: 1.35; display: block; }
 
@@ -178,10 +179,10 @@
 
     input[type="text"], input[type="number"] {
       width: 100%;
-      background: #0f172a;
-      border: 1px solid var(--border);
+      background: #ffffff;
+      border: 1px solid #b9b9b2;
       color: var(--text);
-      border-radius: 10px;
+      border-radius: 8px;
       padding: 11px 12px;
       font-size: 1rem;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -199,18 +200,17 @@
     }
 
     .bar-bg {
-      height: 10px;
-      background: #0f172a;
-      border-radius: 999px;
+      height: 8px;
+      background: #e8e8e3;
+      border-radius: 4px;
       overflow: hidden;
       margin-bottom: 16px;
-      border: 1px solid var(--border);
     }
 
     .bar-fill {
       height: 100%;
       width: 100%;
-      background: linear-gradient(90deg, var(--accent), var(--good));
+      background: var(--accent);
       transition: width 0.1s linear;
     }
 
@@ -225,19 +225,18 @@
     .tile {
       aspect-ratio: 1 / 0.95;
       background: var(--tile);
-      border: 2px solid var(--border);
-      border-radius: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
       position: relative;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       user-select: none;
-      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
     }
 
     .tile.clickable { cursor: pointer; }
-    .tile.clickable:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .tile.clickable:hover { border-color: var(--text); }
 
     .tile-num {
       position: absolute;
@@ -253,7 +252,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 2rem;
       font-weight: 800;
-      color: #475569;
+      color: #73736c;
     }
 
     .symbol {
@@ -265,33 +264,33 @@
       font-size: 0.78rem;
       font-weight: 700;
       margin-top: 6px;
-      color: #cbd5e1;
+      color: var(--text);
     }
 
-    .c-red { color: #f87171; }
-    .c-blue { color: #60a5fa; }
-    .c-green { color: #4ade80; }
-    .c-yellow { color: #facc15; }
+    .c-red { color: #dc2626; }
+    .c-blue { color: #2563eb; }
+    .c-green { color: #16a34a; }
+    .c-yellow { color: #a16207; }
 
     .tile.hit {
-      border-color: var(--good);
-      background: #052e16;
+      border: 2px solid var(--good);
+      background: #e8f5ec;
     }
     .tile.miss {
-      border-color: var(--bad);
-      background: #450a0a;
+      border: 2px solid var(--bad);
+      background: #fdeeec;
     }
     .tile.missed-target {
       border: 2px dashed var(--warn);
-      background: #271f08;
+      background: #fdf6e3;
     }
 
     /* Note & Targets */
     .note-box {
-      background: #0f172a;
+      background: #fdf6e3;
       border: 1px solid var(--border);
       border-left: 4px solid var(--warn);
-      border-radius: 10px;
+      border-radius: 8px;
       padding: 12px 14px;
       margin-bottom: 14px;
     }
@@ -300,7 +299,7 @@
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 1.15rem;
       font-weight: 800;
-      color: #fde68a;
+      color: var(--warn);
       word-break: break-word;
       margin-top: 4px;
     }
@@ -317,18 +316,17 @@
       align-items: center;
       gap: 6px;
       padding: 7px 11px;
-      background: #0f172a;
+      background: #ffffff;
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 8px;
       font-size: 0.9rem;
       font-weight: 700;
     }
 
     .target-chip.found {
       border-color: var(--good);
-      background: #052e16;
+      background: #e8f5ec;
       text-decoration: line-through;
-      opacity: 0.8;
     }
 
     .center-screen {
@@ -345,9 +343,9 @@
       justify-content: space-between;
       align-items: center;
     }
-    .score-banner.great { background: #052e16; border: 1px solid var(--good); color: #bbf7d0; }
-    .score-banner.ok { background: #271f08; border: 1px solid var(--warn); color: #fef08a; }
-    .score-banner.low { background: #450a0a; border: 1px solid var(--bad); color: #fecaca; }
+    .score-banner.great { background: #e8f5ec; border: 1px solid var(--good); color: #14532d; }
+    .score-banner.ok { background: #fdf6e3; border: 1px solid var(--warn); color: #92400e; }
+    .score-banner.low { background: #fdeeec; border: 1px solid var(--bad); color: #7f1d1d; }
 
     .char-row {
       display: flex;
@@ -413,24 +411,49 @@
       </div>
     </section>
 
-    <!-- MULTI-CHROMEBOOK SETUP -->
+    <!-- MULTI-CHROMEBOOK SETUP / LOBBY -->
     <section id="scrMulti" class="card hide">
-      <h2>Separate Chromebooks</h2>
-      <p>Both players enter the <strong>same Room Code</strong>. Player 1 starts the round, then Player 2 joins and waits — the locked note appears on Player 2's screen automatically via Firebase.</p>
+      <h2>Lobby — Separate Chromebooks</h2>
+      <p>Pick a name, then <strong>Create Lobby</strong> (Player 1) or enter the code and <strong>Join</strong> (Player 2). You'll see who's in the lobby before the round starts.</p>
       <p class="fb-status wait" id="fbStatus">Firebase: connecting…</p>
 
-      <div class="row">
-        <div style="flex:1; min-width:150px;">
-          <label for="roomInput">Room Code</label>
-          <input id="roomInput" type="text" value="NOTE-42" maxlength="14" style="text-transform:uppercase;" />
+      <div style="margin-bottom:12px;">
+        <label for="nameInput">Your Name</label>
+        <input id="nameInput" type="text" placeholder="e.g. Maya" maxlength="24" autocomplete="off" />
+      </div>
+
+      <div id="lobbyNotIn">
+        <button class="btn btn-good btn-full" id="btnCreateLobby" type="button">Create Lobby (make a new code)</button>
+        <div class="row" style="margin-top:12px;">
+          <div style="flex:1; min-width:140px;">
+            <label for="roomInput">Lobby / Room Code</label>
+            <input id="roomInput" type="text" placeholder="e.g. STAR-4831" maxlength="14" style="text-transform:uppercase;" />
+          </div>
+          <div style="display:flex; align-items:flex-end;">
+            <button class="btn btn-ghost" id="btnJoinLobby" type="button">Join</button>
+          </div>
         </div>
-        <div style="width:92px;">
-          <label for="roundInput">Round</label>
+        <p class="fb-status" id="lobbyMsg" style="color:var(--accent);"></p>
+      </div>
+
+      <div id="lobbyIn" class="hide">
+        <div class="note-box">
+          <label style="margin:0;">Lobby Code — share this with Player 2</label>
+          <div id="lobbyCode" style="font-family:monospace; font-size:1.5rem; font-weight:800; color:var(--accent); margin-top:4px;">—</div>
+          <div class="player-list" id="playerList" style="margin-top:8px; font-size:0.92rem;"></div>
+          <div class="row" style="margin-top:10px; margin-bottom:0;">
+            <button class="btn btn-ghost" id="btnCopyInvite" type="button" style="flex:1;">Copy Invite Link</button>
+            <button class="btn btn-ghost" id="btnLeaveLobby" type="button">Leave Lobby</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div style="width:110px;">
+          <label for="roundInput">Start Round</label>
           <input id="roundInput" type="number" value="1" min="1" max="50" />
         </div>
-        <div style="display:flex; align-items:flex-end;">
-          <button class="btn btn-ghost" id="btnRandRoom" type="button">Random</button>
-        </div>
+        <p style="flex:1; margin:0; align-self:center; font-size:0.82rem;">Player 1 sets difficulty (home screen) and start round; Player 2 syncs automatically.</p>
       </div>
 
       <div class="mode-grid">
@@ -443,7 +466,7 @@
           <span>Open the blank grid and pick the 3 targets using Player 1's note.</span>
         </button>
       </div>
-      <p style="font-size:0.82rem; margin:12px 0 0;">Player 1 picks the Difficulty and Round when starting; Player 2 syncs to them automatically. If Firebase is unreachable, the Share Link / read-the-note-aloud fallback still works.</p>
+      <p style="font-size:0.82rem; margin:12px 0 0;">If Firebase is unreachable, the Share Link / read-the-note-aloud fallback still works.</p>
     </section>
 
     <!-- LOOKER READY -->
@@ -489,6 +512,12 @@
     <section id="scrWaiting" class="card center-screen hide">
       <h2>Waiting for Player 1…</h2>
       <p id="waitingDesc">Connecting to your room…</p>
+      <div class="note-box" style="text-align:left;">
+        <label style="margin:0;">In this lobby</label>
+        <div class="player-list" id="playerListWaiting" style="margin-top:6px; font-size:0.92rem;"></div>
+        <div id="waitingRoomState" style="margin-top:8px; font-size:0.85rem; color:var(--muted); font-weight:700;"></div>
+      </div>
+      <p id="waitingHint" class="hide" style="font-size:0.85rem; color:var(--warn); font-weight:700;">Still waiting? Check both Chromebooks show the same lobby code and the same names above, that Player 1 tapped "Show Grid" and locked their note, and that the multi screen said Firebase: connected.</p>
       <div class="row" style="justify-content:center;">
         <button class="btn btn-ghost" id="btnWaitingManual" type="button">Player 1 read the note aloud — enter it manually</button>
         <button class="btn btn-ghost" id="btnWaitingBack" type="button">Back</button>
@@ -509,7 +538,7 @@
 
       <div class="note-box hide" id="handoffResult">
         <label style="margin:0;">Player 2's Result</label>
-        <div class="note-text" id="handoffResultText" style="color:#bbf7d0;"></div>
+        <div class="note-text" id="handoffResultText" style="color:var(--good);"></div>
       </div>
 
       <div class="row">
@@ -580,7 +609,7 @@
     let state = {
       mode: "pass",
       diff: "normal",
-      room: "NOTE-42",
+      room: "",
       round: 1,
       totalScore: 0,
       totalPossible: 0,
@@ -594,7 +623,16 @@
       fbRole: null, // "looker" | "picker" | null
       fbUnsub: null,
       currentScreen: "scrHome",
-      joinedViaLink: false
+      joinedViaLink: false,
+      // Lobby / presence
+      clientId: "",
+      myName: "",
+      inLobby: false,
+      lobbyUnsub: null,
+      lobbyPlayers: {},
+      heartbeatId: null,
+      lastRoomVal: null,
+      waitTimerId: null
     };
 
     const $ = (id) => document.getElementById(id);
@@ -623,12 +661,53 @@
 
     function sanitizeRoomCode(code) {
       const clean = String(code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "-").replace(/^-+|-+$/g, "");
-      return clean.slice(0, 14) || "NOTE-42";
+      return clean.slice(0, 14);
     }
 
     function fbRoomPath() {
       // RTDB keys cannot contain . # $ [ ] /
-      return `rooms/${sanitizeRoomCode(state.room)}`;
+      return `rooms/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
+    }
+
+    function lobbyPath() {
+      return `lobbies/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function storageGet(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+    function storageSet(key, val) {
+      try { localStorage.setItem(key, val); } catch { /* private mode */ }
+    }
+
+    function getClientId() {
+      if (state.clientId) return state.clientId;
+      let id = storageGet("shortnote.clientId");
+      if (!id) {
+        id = (crypto.randomUUID ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+        storageSet("shortnote.clientId", id);
+      }
+      state.clientId = id;
+      return id;
+    }
+
+    function typedName() {
+      const el = $("nameInput");
+      return el ? el.value.trim().slice(0, 24) : "";
+    }
+
+    function displayNameFor(role) {
+      const n = typedName() || state.myName;
+      if (n) return n;
+      if (role === "looker") return "Player 1";
+      if (role === "picker") return "Player 2";
+      return "Player";
     }
 
     function setFbStatus(text, kind) {
@@ -717,12 +796,16 @@
 
     function onRoomSnapshot(v) {
       if (!v || typeof v !== "object") {
+        state.lastRoomVal = null;
+        updateWaitingDiagnostics();
         if (state.fbRole === "picker" && state.currentScreen === "scrWaiting") {
           $("waitingDesc").textContent =
             `No Player 1 game yet in room ${sanitizeRoomCode(state.room)}. Make sure Player 1 chose the same room code and clicked "Player 1: Looker".`;
         }
         return;
       }
+      state.lastRoomVal = v;
+      updateWaitingDiagnostics();
 
       const round = Number(v.round) || state.round;
       const diff = DIFFS[v.diff] ? v.diff : state.diff;
@@ -791,6 +874,137 @@
       }
     }
 
+    // ---- Lobby presence (lobbies/<CODE>/<clientId>) ----------------------
+    function renderPlayerLists() {
+      const players = Object.entries(state.lobbyPlayers || {})
+        .map(([id, p]) => ({ id, name: (p && p.name) || "Player", role: (p && p.role) || "" }))
+        .sort((a, b) => {
+          const rank = (r) => (r === "looker" ? 0 : r === "picker" ? 1 : 2);
+          return rank(a.role) - rank(b.role) || a.name.localeCompare(b.name);
+        });
+      const html = players.length
+        ? players.map((p) => {
+            const roleLabel = p.role === "looker" ? "Player 1 · Looker" : p.role === "picker" ? "Player 2 · Picker" : "in lobby";
+            const you = p.id === state.clientId ? " (you)" : "";
+            return `<div>🟢 <strong>${escapeHtml(p.name)}</strong>${escapeHtml(you)} — ${escapeHtml(roleLabel)}</div>`;
+          }).join("")
+        : `<div style="color:var(--muted);">No one here yet — create or join a lobby above.</div>`;
+      document.querySelectorAll(".player-list").forEach((el) => { el.innerHTML = html; });
+      updateWaitingDiagnostics();
+    }
+
+    function updateWaitingDiagnostics() {
+      const el = $("waitingRoomState");
+      if (!el) return;
+      const v = state.lastRoomVal;
+      const players = Object.values(state.lobbyPlayers || {});
+      const looker = players.find((p) => p && p.role === "looker");
+      if (!v || typeof v !== "object") {
+        el.textContent = looker
+          ? `Room ${sanitizeRoomCode(state.room)}: ${looker.name} (Looker) is in the lobby but hasn't started the round yet.`
+          : `Room ${sanitizeRoomCode(state.room)}: no game started yet, and no Looker in the lobby.`;
+      } else if (v.status === "waiting") {
+        el.textContent = `Room found · Round ${v.round} · ${DIFFS[v.diff]?.label || v.diff} · ${looker ? looker.name : "Player 1"} is looking / writing their note…`;
+      } else if (v.status === "picking") {
+        el.textContent = `Note received · Round ${v.round}`;
+      } else {
+        el.textContent = `Round ${v.round} finished`;
+      }
+    }
+
+    function updateLobbyUI() {
+      $("lobbyNotIn").classList.toggle("hide", state.inLobby);
+      $("lobbyIn").classList.toggle("hide", !state.inLobby);
+      $("lobbyCode").textContent = sanitizeRoomCode(state.room) || "—";
+      const saved = storageGet("shortnote.name");
+      if (saved && !typedName()) $("nameInput").value = saved;
+      renderPlayerLists();
+    }
+
+    function stopHeartbeat() {
+      if (state.heartbeatId) {
+        clearInterval(state.heartbeatId);
+        state.heartbeatId = null;
+      }
+    }
+
+    function startHeartbeat() {
+      stopHeartbeat();
+      state.heartbeatId = setInterval(() => {
+        if (state.inLobby && state.fbReady && fbDb) {
+          fbApi.update(fbApi.ref(fbDb, `${lobbyPath()}/${getClientId()}`), { updatedAt: Date.now() }).catch(() => {});
+        }
+      }, 15000);
+    }
+
+    function unsubscribeLobby() {
+      if (state.lobbyUnsub) {
+        try { state.lobbyUnsub(); } catch { /* already gone */ }
+        state.lobbyUnsub = null;
+      }
+    }
+
+    async function joinLobby(role) {
+      const code = sanitizeRoomCode(state.room);
+      if (!code) return false;
+      state.room = code;
+      getClientId();
+      state.myName = displayNameFor(role || state.fbRole);
+      storageSet("shortnote.name", typedName() || state.myName);
+      state.inLobby = true;
+
+      await fbReadyWithTimeout(4000);
+      if (state.fbReady && fbDb) {
+        try {
+          const playerRef = fbApi.ref(fbDb, `${lobbyPath()}/${state.clientId}`);
+          // Remove our presence automatically if this tab closes/crashes.
+          fbApi.onDisconnect(playerRef).remove().catch(() => {});
+          const ok = await withTimeout(
+            fbApi.set(playerRef, { name: state.myName, role: role || "", updatedAt: Date.now() }),
+            4000,
+            false
+          );
+          if (ok === false) console.warn("[firebase] presence write not confirmed — check database.rules.json is deployed");
+          subscribeLobby();
+          startHeartbeat();
+        } catch (err) {
+          console.warn("[firebase] joinLobby failed:", err);
+        }
+      }
+      updateLobbyUI();
+      return true;
+    }
+
+    function subscribeLobby() {
+      unsubscribeLobby();
+      if (!state.fbReady || !fbDb) return;
+      try {
+        const ref = fbApi.ref(fbDb, lobbyPath());
+        state.lobbyUnsub = fbApi.onValue(ref, (snap) => {
+          state.lobbyPlayers = snap.val() || {};
+          renderPlayerLists();
+        }, (err) => console.warn("[firebase] lobby listener error:", err));
+      } catch (err) {
+        console.warn("[firebase] subscribeLobby failed:", err);
+      }
+    }
+
+    async function leaveLobby() {
+      stopHeartbeat();
+      unsubscribeLobby();
+      if (state.fbReady && fbDb && state.inLobby) {
+        try {
+          const playerRef = fbApi.ref(fbDb, `${lobbyPath()}/${getClientId()}`);
+          await withTimeout(fbApi.onDisconnect(playerRef).cancel(), 2000, null);
+          await withTimeout(fbApi.remove(playerRef), 3000, null);
+        } catch { /* already gone */ }
+      }
+      state.inLobby = false;
+      state.lobbyPlayers = {};
+      state.fbRole = null;
+      updateLobbyUI();
+    }
+
     function makeRNG(seedStr) {
       let h = 2166136261 >>> 0;
       for (let i = 0; i < seedStr.length; i++) {
@@ -818,8 +1032,22 @@
 
     function randomRoomCode() {
       const w = ROOM_WORDS[Math.floor(Math.random() * ROOM_WORDS.length)];
-      const n = Math.floor(Math.random() * 90) + 10;
+      const n = Math.floor(Math.random() * 9000) + 1000;
       return `${w}-${n}`;
+    }
+
+    async function generateUniqueCode() {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = randomRoomCode();
+        if (!state.fbReady || !fbDb) return code;
+        try {
+          const snap = await withTimeout(fbApi.get(fbApi.ref(fbDb, `lobbies/${code}`)), 3000, null);
+          if (!snap || !snap.exists()) return code;
+        } catch {
+          return code;
+        }
+      }
+      return randomRoomCode();
     }
 
     function buildBoard() {
@@ -853,6 +1081,16 @@
 
     function showScreen(screenId) {
       stopTimer();
+      if (state.waitTimerId) {
+        clearTimeout(state.waitTimerId);
+        state.waitTimerId = null;
+      }
+      if (screenId === "scrWaiting") {
+        $("waitingHint").classList.add("hide");
+        state.waitTimerId = setTimeout(() => {
+          if (state.currentScreen === "scrWaiting") $("waitingHint").classList.remove("hide");
+        }, 25000);
+      }
       state.currentScreen = screenId;
       ["scrHome", "scrMulti", "scrLookReady", "scrLook", "scrWrite", "scrPass", "scrWaiting", "scrHandoff", "scrPick"]
         .forEach((id) => $(id).classList.toggle("hide", id !== screenId));
@@ -865,7 +1103,7 @@
       $("pillScore").textContent = `SCORE ${state.totalScore}/${state.totalPossible}`;
       $("pillScore").classList.toggle("hide", state.mode === "multi" && state.totalPossible === 0);
       $("pillRoom").textContent = state.room;
-      $("pillRoom").classList.toggle("hide", state.mode !== "multi");
+      $("pillRoom").classList.toggle("hide", state.mode !== "multi" || !sanitizeRoomCode(state.room));
     }
 
     function openLookReady() {
@@ -1106,27 +1344,82 @@
       state.mode = "multi";
       $("roomInput").value = state.room;
       $("roundInput").value = state.round;
+      const savedName = storageGet("shortnote.name");
+      if (savedName && !typedName()) $("nameInput").value = savedName;
       showScreen("scrMulti");
+      updateLobbyUI();
     });
 
-    $("btnRandRoom").addEventListener("click", () => {
-      $("roomInput").value = randomRoomCode();
+    $("nameInput").addEventListener("input", () => {
+      const n = typedName();
+      if (n) storageSet("shortnote.name", n);
+      if (state.inLobby && state.fbReady && fbDb) {
+        state.myName = displayNameFor(state.fbRole);
+        fbApi.update(fbApi.ref(fbDb, `${lobbyPath()}/${getClientId()}`), { name: state.myName, updatedAt: Date.now() }).catch(() => {});
+      }
+    });
+
+    $("btnCreateLobby").addEventListener("click", async () => {
+      await fbReadyWithTimeout(4000);
+      const code = await generateUniqueCode();
+      state.room = code;
+      $("roomInput").value = code;
+      $("lobbyMsg").textContent = "";
+      await joinLobby("");
+      updateLobbyUI();
+    });
+
+    $("btnJoinLobby").addEventListener("click", async () => {
+      const code = sanitizeRoomCode($("roomInput").value);
+      if (!code) {
+        $("lobbyMsg").textContent = "Enter the lobby code Player 1 gave you first.";
+        return;
+      }
+      state.room = code;
+      $("roomInput").value = code;
+      $("lobbyMsg").textContent = "";
+      await joinLobby("");
+      updateLobbyUI();
+    });
+
+    $("btnLeaveLobby").addEventListener("click", async () => {
+      await leaveLobby();
+      $("lobbyMsg").textContent = "Left the lobby.";
+    });
+
+    $("btnCopyInvite").addEventListener("click", async () => {
+      const url = `${window.location.origin}${window.location.pathname}#join=${sanitizeRoomCode(state.room)}`;
+      try {
+        await navigator.clipboard.writeText(url);
+      } catch {
+        const tmp = document.createElement("input");
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand("copy");
+        document.body.removeChild(tmp);
+      }
+      $("lobbyMsg").textContent = "Invite link copied! Send it to Player 2.";
     });
 
     $("btnMultiLooker").addEventListener("click", async () => {
       state.mode = "multi";
-      state.room = sanitizeRoomCode($("roomInput").value.trim() || randomRoomCode());
+      state.room = sanitizeRoomCode($("roomInput").value) || (await generateUniqueCode());
       $("roomInput").value = state.room;
       state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
       fbUnsubscribe();
       state.fbRole = "looker";
       state.joinedViaLink = false;
 
-      // Claim the room with this round/difficulty (clears any old note/picks)
-      // so a waiting Player 2 syncs to the same board and sees "waiting".
+      // Show up in the lobby as Looker, then claim the room with this
+      // round/difficulty (clears any old note/picks) so a waiting
+      // Player 2 syncs to the same board and sees "waiting".
+      await joinLobby("looker");
+
       await fbReadyWithTimeout(4000);
+      let claimOk = false;
       if (state.fbReady) {
-        await fbUpdateRoom({
+        claimOk = await fbUpdateRoom({
           round: state.round,
           diff: state.diff,
           status: "waiting",
@@ -1136,20 +1429,34 @@
         });
       }
       openLookReady();
+      if (!claimOk) {
+        $("lookReadyDesc").textContent +=
+          " ⚠️ Firebase room claim FAILED (is database.rules.json deployed? Is this device online?) — Player 2 won't sync; you'll need the Share Link fallback.";
+      }
     });
 
     $("btnMultiPicker").addEventListener("click", async () => {
+      const code = sanitizeRoomCode($("roomInput").value);
+      if (!code) {
+        $("lobbyMsg").textContent = "Create a lobby (Player 1) or enter Player 1's lobby code and tap Join first.";
+        return;
+      }
       state.mode = "multi";
-      state.room = sanitizeRoomCode($("roomInput").value.trim() || "NOTE-42");
-      $("roomInput").value = state.room;
+      state.room = code;
+      $("roomInput").value = code;
       // Tentative only — Firebase (Player 1) is authoritative once connected.
       state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
       state.note = "";
       state.fbRole = "picker";
       state.joinedViaLink = false;
+      state.lastRoomVal = null;
+
+      // Show up in the lobby as Picker so Player 1 can see us.
+      await joinLobby("picker");
 
       $("waitingDesc").textContent = `Connecting to room ${state.room}…`;
       showScreen("scrWaiting");
+      renderPlayerLists();
       const subscribed = await subscribeRoom();
       if (!subscribed && state.currentScreen === "scrWaiting") {
         // Firebase unreachable: fall back to typing the note in manually.
@@ -1199,6 +1506,8 @@
     $("btnHandoffNext").addEventListener("click", () => {
       fbUnsubscribe();
       state.fbRole = null;
+      if (state.inLobby) joinLobby("");
+      state.lastRoomVal = null;
       state.round += 1;
       $("roundInput").value = state.round;
       showScreen("scrMulti");
@@ -1208,6 +1517,8 @@
       fbUnsubscribe();
       state.fbRole = null;
       state.joinedViaLink = false;
+      if (state.inLobby) joinLobby("");
+      state.lastRoomVal = null;
       state.round += 1;
       if (state.mode === "pass") {
         openLookReady();
@@ -1230,6 +1541,20 @@
     function checkShareLink() {
       if (!window.location.hash || window.location.hash.length < 2) return;
       const params = new URLSearchParams(window.location.hash.slice(1));
+
+      // Lobby invite link: #join=<CODE> — land in the lobby for that code.
+      const joinCode = sanitizeRoomCode(params.get("join") || "");
+      if (joinCode && !params.get("room")) {
+        state.mode = "multi";
+        state.room = joinCode;
+        $("roomInput").value = joinCode;
+        const savedName = storageGet("shortnote.name");
+        if (savedName && !typedName()) $("nameInput").value = savedName;
+        showScreen("scrMulti");
+        fbInitPromise.then(() => { if (state.fbReady) joinLobby(""); });
+        return;
+      }
+
       const room = params.get("room");
       if (!room) return;
 
@@ -1270,7 +1595,14 @@
       if (state.fbReady && state.fbRole === "picker" && !state.fbUnsub && state.currentScreen === "scrWaiting") {
         subscribeRoom();
       }
+      // If we joined a lobby before Firebase finished loading, (re)join presence.
+      if (state.fbReady && state.inLobby && !state.lobbyUnsub) {
+        joinLobby(state.fbRole || "");
+      }
     });
+    getClientId();
+    const savedBootName = storageGet("shortnote.name");
+    if (savedBootName) $("nameInput").value = savedBootName;
     refreshFbStatus();
     checkShareLink();
   </script>

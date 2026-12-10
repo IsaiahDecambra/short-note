@@ -41,6 +41,17 @@ That is fine for a classroom game where the room code is the "password",
 but anyone with the database URL could write junk rooms — tighten later
 (e.g. require Firebase Anonymous Auth) if the project is ever public.
 
+## Lobbies & presence
+
+Players pick a name, then one taps **Create Lobby** (generates a unique
+code like `STAR-4831` — there is no shared default code) and the other
+enters that code and taps **Join**, or opens the invite link
+(`#join=<CODE>`). Presence lives at `lobbies/<CODE>/<clientId>` as
+`{name, role, updatedAt}`, is removed automatically when a tab closes
+(`onDisconnect`), and is shown as a live player list in the lobby and on
+the waiting screen, so both players can confirm they're connected to the
+same lobby before a round starts.
+
 ## How multiplayer syncs
 
 Room codes map to `rooms/<CODE>` in the Realtime Database:
