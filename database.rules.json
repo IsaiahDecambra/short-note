@@ -1,0 +1,37 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['round', 'diff', 'status', 'updatedAt'])",
+        "round": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50"
+        },
+        "diff": {
+          ".validate": "newData.val() === 'easy' || newData.val() === 'normal' || newData.val() === 'hard'"
+        },
+        "status": {
+          ".validate": "newData.val() === 'waiting' || newData.val() === 'picking' || newData.val() === 'done'"
+        },
+        "note": {
+          ".validate": "newData.isString() && newData.val().length <= 30"
+        },
+        "picks": {
+          ".validate": "newData.child('0').isNumber() && newData.child('0').val() >= 0 && newData.child('0').val() <= 8"
+        },
+        "hits": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    ".read": false,
+    ".write": false
+  }
+}
