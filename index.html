@@ -369,6 +369,39 @@
     .fb-status.wait { color: var(--warn); }
     .fb-status.bad { color: var(--bad); }
 
+    /* How to Play overlay */
+    .help-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.55);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 18px 14px;
+      overflow-y: auto;
+      z-index: 50;
+    }
+    .help-box {
+      background: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      width: 100%;
+      max-width: 560px;
+    }
+    .help-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .help-box h3 { margin: 16px 0 6px; font-size: 1rem; }
+    .help-box p { color: var(--text); margin-bottom: 8px; }
+    .help-box ul { margin: 0; padding-left: 20px; }
+    .help-box li { margin-bottom: 6px; line-height: 1.45; font-size: 0.95rem; }
+
     .hide { display: none !important; }
   </style>
 </head>
@@ -380,16 +413,15 @@
         <span class="pill" id="pillScore">SCORE 0/0</span>
         <span class="pill hide" id="pillRoom">ROOM</span>
       </div>
-      <button class="btn btn-ghost" id="btnHome" style="padding:7px 12px; font-size:0.85rem;">Menu</button>
+      <div style="display:flex; gap:8px;">
+        <button class="btn btn-ghost btn-help" type="button" style="padding:7px 12px; font-size:0.85rem;">How to Play</button>
+        <button class="btn btn-ghost" id="btnHome" style="padding:7px 12px; font-size:0.85rem;">Menu</button>
+      </div>
     </div>
 
     <!-- HOME SCREEN -->
     <section id="scrHome" class="card">
       <h1>Short Note</h1>
-      <p>
-        <strong>Player 1 (Looker)</strong> gets a quick peek at a 3×3 grid, then writes a tiny note.
-        <strong>Player 2 (Picker)</strong> reads only the note and tries to click the 3 target tiles.
-      </p>
 
       <label>Difficulty</label>
       <div class="seg" id="diffSeg">
@@ -398,23 +430,20 @@
         <button data-diff="hard" type="button">Hard<br><small>7s · 18 chars</small></button>
       </div>
 
-      <label>How are you playing?</label>
       <div class="mode-grid">
         <button class="mode-btn" id="btnPassPlay" type="button">
           <strong>1 Chromebook</strong>
-          <span>Pass &amp; play with a privacy screen between turns.</span>
         </button>
         <button class="mode-btn" id="btnMultiSetup" type="button">
           <strong>Separate Chromebooks</strong>
-          <span>Share a Room Code or Link across screens.</span>
         </button>
       </div>
+      <button class="btn btn-ghost btn-full btn-help" type="button" style="margin-top:12px;">How to Play</button>
     </section>
 
     <!-- MULTI-CHROMEBOOK SETUP / LOBBY -->
     <section id="scrMulti" class="card hide">
       <h2>Lobby — Separate Chromebooks</h2>
-      <p>Pick a name, then <strong>Create Lobby</strong> (Player 1) or enter the code and <strong>Join</strong> (Player 2). You'll see who's in the lobby before the round starts.</p>
       <p class="fb-status wait" id="fbStatus">Firebase: connecting…</p>
 
       <div style="margin-bottom:12px;">
@@ -438,7 +467,7 @@
 
       <div id="lobbyIn" class="hide">
         <div class="note-box">
-          <label style="margin:0;">Lobby Code — share this with Player 2</label>
+          <label style="margin:0;">Lobby Code</label>
           <div id="lobbyCode" style="font-family:monospace; font-size:1.5rem; font-weight:800; color:var(--accent); margin-top:4px;">—</div>
           <div class="player-list" id="playerList" style="margin-top:8px; font-size:0.92rem;"></div>
           <div class="row" style="margin-top:10px; margin-bottom:0;">
@@ -453,26 +482,22 @@
           <label for="roundInput">Start Round</label>
           <input id="roundInput" type="number" value="1" min="1" max="50" />
         </div>
-        <p style="flex:1; margin:0; align-self:center; font-size:0.82rem;">Player 1 sets difficulty (home screen) and start round; Player 2 syncs automatically.</p>
       </div>
 
       <div class="mode-grid">
         <button class="mode-btn" id="btnMultiLooker" type="button">
           <strong>Player 1: Looker</strong>
-          <span>Memorize the grid, write your short note, and send the link.</span>
         </button>
         <button class="mode-btn" id="btnMultiPicker" type="button">
           <strong>Player 2: Picker</strong>
-          <span>Open the blank grid and pick the 3 targets using Player 1's note.</span>
         </button>
       </div>
-      <p style="font-size:0.82rem; margin:12px 0 0;">If Firebase is unreachable, the Share Link / read-the-note-aloud fallback still works.</p>
     </section>
 
     <!-- LOOKER READY -->
     <section id="scrLookReady" class="card center-screen hide">
       <h2>Player 1: Looker</h2>
-      <p id="lookReadyDesc">Make sure Player 2 isn't peeking! You'll get 10 seconds to study all 9 tiles.</p>
+      <p id="lookReadyWarn" class="fb-status bad hide"></p>
       <button class="btn btn-good" id="btnStartLook" style="min-width:210px;">Show Grid</button>
     </section>
 
@@ -490,7 +515,6 @@
     <!-- WRITE NOTE PHASE -->
     <section id="scrWrite" class="card hide">
       <h2>Write Your Short Note</h2>
-      <p>The grid is hidden! Give Player 2 the smartest clue you can fit.</p>
 
       <div class="char-row">
         <label for="noteInput" style="margin:0;">Your Note</label>
@@ -504,7 +528,6 @@
     <!-- PASS PRIVACY SCREEN (1 Chromebook) -->
     <section id="scrPass" class="card center-screen hide">
       <h2>Note Locked!</h2>
-      <p>Pass the Chromebook to <strong>Player 2 (Picker)</strong>.</p>
       <button class="btn" id="btnStartPick" style="min-width:220px;">I'm Player 2 — Start</button>
     </section>
 
@@ -527,7 +550,6 @@
     <!-- MULTI-CHROMEBOOK HANDOFF SCREEN -->
     <section id="scrHandoff" class="card hide">
       <h2>Send to Player 2</h2>
-      <p>If Player 2 joined with the same Room Code, they already have your note. As a backup, copy the link below or read the note out loud.</p>
       <p class="fb-status wait" id="fbSyncMsg"></p>
 
       <div class="note-box">
@@ -575,12 +597,42 @@
 
       <div id="roundDoneBar" class="hide">
         <hr class="divider" />
-        <p style="font-size:0.85rem; margin-bottom:10px;">
-          Green = hit · Red = wrong · Dashed yellow = missed target. Swap roles for the next round!
-        </p>
         <button class="btn btn-good btn-full" id="btnNextRound">Next Round (Swap Roles) →</button>
       </div>
     </section>
+  </div>
+
+  <!-- HOW TO PLAY (viewable any time via the How to Play button) -->
+  <div id="helpModal" class="help-overlay hide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="help-box">
+      <div class="help-head">
+        <h2 id="helpTitle" style="margin:0;">How to Play</h2>
+        <button class="btn btn-ghost" id="btnCloseHelp" type="button" style="padding:7px 12px; font-size:0.85rem;">Close ✕</button>
+      </div>
+
+      <h3>The goal</h3>
+      <p>Player 1 (Looker) secretly memorizes a 3×3 grid, then writes a very short note. Player 2 (Picker) sees only the note and the three target tiles to find, and clicks the 3 tiles they think match.</p>
+
+      <h3>Each round</h3>
+      <ul>
+        <li><strong>Looker:</strong> study all 9 tiles before the timer runs out (Easy 12s · Normal 10s · Hard 7s).</li>
+        <li><strong>Looker:</strong> write a note — Easy 30 chars · Normal 25 · Hard 18. Tiles are numbered 1–9; a common trick is like <span style="font-family:monospace; font-weight:700;">1RS 2BT 3GC</span> (tile number, then color + shape initials).</li>
+        <li><strong>Picker:</strong> read the note and make exactly 3 picks.</li>
+        <li><strong>Scoring:</strong> green = hit, red = wrong pick, dashed = missed target. Then swap roles for the next round — your score carries over.</li>
+      </ul>
+
+      <h3>1 Chromebook</h3>
+      <p>Pass &amp; play: Player 1 looks and writes, then passes the Chromebook to Player 2 behind the privacy screen.</p>
+
+      <h3>Separate Chromebooks</h3>
+      <ul>
+        <li>Player 1 sets the difficulty on the home screen, creates a lobby, and shares the code (or invite link).</li>
+        <li>Player 2 joins with that code. Both players appear by name in the lobby list.</li>
+        <li>Player 1 taps Looker, memorizes, writes, and locks the note — it appears on Player 2's screen automatically.</li>
+        <li>Player 2 taps Picker and makes their 3 picks; Player 1 sees the result.</li>
+        <li>No connection? Use <strong>Copy Share Link</strong>, or Player 1 can read the note out loud and Player 2 types it in.</li>
+      </ul>
+    </div>
   </div>
 
   <script type="module">
@@ -1119,10 +1171,19 @@
     function openLookReady() {
       buildBoard();
       state.note = "";
-      const cfg = DIFFS[state.diff];
-      $("lookReadyDesc").textContent =
-        `Make sure Player 2 isn't peeking! You get ${cfg.seconds} seconds to study all 9 tiles, then write a ${cfg.chars}-character note.`;
+      $("lookReadyWarn").textContent = "";
+      $("lookReadyWarn").classList.add("hide");
       showScreen("scrLookReady");
+    }
+
+    function lookTick() {
+      const cfg = DIFFS[state.diff];
+      const left = Math.max(0, (state.lookEndsAt - Date.now()) / 1000);
+      $("lookTimer").textContent = `${Math.ceil(left)}s`;
+      $("lookBar").style.width = `${(left / cfg.seconds) * 100}%`;
+      if (left <= 0) {
+        openWritePhase();
+      }
     }
 
     function startLookTimer() {
@@ -1133,16 +1194,32 @@
       $("lookTimer").textContent = `${cfg.seconds}s`;
       $("lookBar").style.width = "100%";
 
-      const start = Date.now();
-      state.timerId = setInterval(() => {
-        const elapsed = (Date.now() - start) / 1000;
-        const left = Math.max(0, cfg.seconds - elapsed);
-        $("lookTimer").textContent = `${Math.ceil(left)}s`;
-        $("lookBar").style.width = `${(left / cfg.seconds) * 100}%`;
-        if (left <= 0) {
-          openWritePhase();
+      state.lookEndsAt = Date.now() + cfg.seconds * 1000;
+      state.timerId = setInterval(lookTick, 80);
+    }
+
+    // ---- How to Play overlay (pauses the look timer while open) ----------
+    function openHelp() {
+      if (state.currentScreen === "scrLook" && state.timerId && !state.helpPausedLook) {
+        state.lookRemainingMs = Math.max(0, state.lookEndsAt - Date.now());
+        stopTimer();
+        state.helpPausedLook = true;
+      }
+      $("helpModal").classList.remove("hide");
+      document.documentElement.style.overflow = "hidden";
+      $("btnCloseHelp").focus();
+    }
+
+    function closeHelp() {
+      $("helpModal").classList.add("hide");
+      document.documentElement.style.overflow = "";
+      if (state.helpPausedLook) {
+        state.helpPausedLook = false;
+        state.lookEndsAt = Date.now() + (state.lookRemainingMs || 0);
+        if (state.currentScreen === "scrLook") {
+          state.timerId = setInterval(lookTick, 80);
         }
-      }, 80);
+      }
     }
 
     function renderLookGrid() {
@@ -1440,8 +1517,10 @@
       }
       openLookReady();
       if (!claimOk) {
-        $("lookReadyDesc").textContent +=
-          " ⚠️ Firebase room claim FAILED (is database.rules.json deployed? Is this device online?) — Player 2 won't sync; you'll need the Share Link fallback.";
+        const warn = $("lookReadyWarn");
+        warn.textContent =
+          "⚠️ Firebase room claim FAILED (is database.rules.json deployed? Is this device online?) — Player 2 won't sync; you'll need the Share Link fallback.";
+        warn.classList.remove("hide");
       }
     });
 
@@ -1536,6 +1615,17 @@
         $("roundInput").value = state.round;
         showScreen("scrMulti");
       }
+    });
+
+    document.querySelectorAll(".btn-help").forEach((btn) =>
+      btn.addEventListener("click", openHelp)
+    );
+    $("btnCloseHelp").addEventListener("click", closeHelp);
+    $("helpModal").addEventListener("click", (e) => {
+      if (e.target === $("helpModal")) closeHelp();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !$("helpModal").classList.contains("hide")) closeHelp();
     });
 
     $("btnHome").addEventListener("click", () => {
