@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Short Note</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --tile: #0b1324;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --warn: #f59e0b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 560px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.85rem;
+      letter-spacing: -0.5px;
+    }
+
+    h2 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+    }
+
+    p {
+      margin: 0 0 14px;
+      color: var(--muted);
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill {
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--accent);
+      text-transform: uppercase;
+    }
+
+    .btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      padding: 11px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.92; }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-full { width: 100%; }
+    .btn-good { background: #16a34a; }
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .seg button {
+      background: #0f172a;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .seg button.active {
+      background: #1d4ed8;
+      color: #fff;
+      border-color: #60a5fa;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    @media (max-width: 480px) {
+      .mode-grid { grid-template-columns: 1fr; }
+    }
+
+    .mode-btn {
+      background: #0f172a;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: left;
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color 0.15s ease, transform 0.08s ease;
+    }
+    .mode-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .mode-btn strong { display: block; font-size: 1rem; margin-bottom: 4px; }
+    .mode-btn span { font-size: 0.82rem; color: var(--muted); line-height: 1.35; display: block; }
+
+    .row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      letter-spacing: 0.4px;
+    }
+
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 700;
+    }
+
+    /* Timer */
+    .timer-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+
+    .bar-bg {
+      height: 10px;
+      background: #0f172a;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--good));
+      transition: width 0.1s linear;
+    }
+
+    /* 3x3 Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .tile {
+      aspect-ratio: 1 / 0.95;
+      background: var(--tile);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .tile.clickable { cursor: pointer; }
+    .tile.clickable:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+    .tile-num {
+      position: absolute;
+      top: 7px;
+      left: 9px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--muted);
+    }
+
+    .tile-hidden-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 2rem;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    .symbol {
+      font-size: 2.55rem;
+      line-height: 1;
+    }
+
+    .sym-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      margin-top: 6px;
+      color: #cbd5e1;
+    }
+
+    .c-red { color: #f87171; }
+    .c-blue { color: #60a5fa; }
+    .c-green { color: #4ade80; }
+    .c-yellow { color: #facc15; }
+
+    .tile.hit {
+      border-color: var(--good);
+      background: #052e16;
+    }
+    .tile.miss {
+      border-color: var(--bad);
+      background: #450a0a;
+    }
+    .tile.missed-target {
+      border: 2px dashed var(--warn);
+      background: #271f08;
+    }
+
+    /* Note & Targets */
+    .note-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--warn);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+    }
+
+    .note-text {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fde68a;
+      word-break: break-word;
+      margin-top: 4px;
+    }
+
+    .targets {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .target-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .target-chip.found {
+      border-color: var(--good);
+      background: #052e16;
+      text-decoration: line-through;
+      opacity: 0.8;
+    }
+
+    .center-screen {
+      text-align: center;
+      padding: 22px 8px;
+    }
+
+    .score-banner {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .score-banner.great { background: #052e16; border: 1px solid var(--good); color: #bbf7d0; }
+    .score-banner.ok { background: #271f08; border: 1px solid var(--warn); color: #fef08a; }
+    .score-banner.low { background: #450a0a; border: 1px solid var(--bad); color: #fecaca; }
+
+    .char-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 16px 0;
+    }
+
+    .hide { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div id="topBar" class="topbar hide">
+      <div class="pills">
+        <span class="pill" id="pillRound">ROUND 1</span>
+        <span class="pill" id="pillScore">SCORE 0/0</span>
+        <span class="pill hide" id="pillRoom">ROOM</span>
+      </div>
+      <button class="btn btn-ghost" id="btnHome" style="padding:7px 12px; font-size:0.85rem;">Menu</button>
+    </div>
+
+    <!-- HOME SCREEN -->
+    <section id="scrHome" class="card">
+      <h1>Short Note</h1>
+      <p>
+        <strong>Player 1 (Looker)</strong> gets a quick peek at a 3×3 grid, then writes a tiny note.
+        <strong>Player 2 (Picker)</strong> reads only the note and tries to click the 3 target tiles.
+      </p>
+
+      <label>Difficulty</label>
+      <div class="seg" id="diffSeg">
+        <button data-diff="easy" type="button">Easy<br><small>12s · 30 chars</small></button>
+        <button data-diff="normal" class="active" type="button">Normal<br><small>10s · 25 chars</small></button>
+        <button data-diff="hard" type="button">Hard<br><small>7s · 18 chars</small></button>
+      </div>
+
+      <label>How are you playing?</label>
+      <div class="mode-grid">
+        <button class="mode-btn" id="btnPassPlay" type="button">
+          <strong>1 Chromebook</strong>
+          <span>Pass &amp; play with a privacy screen between turns.</span>
+        </button>
+        <button class="mode-btn" id="btnMultiSetup" type="button">
+          <strong>Separate Chromebooks</strong>
+          <span>Share a Room Code or Link across screens.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- MULTI-CHROMEBOOK SETUP -->
+    <section id="scrMulti" class="card hide">
+      <h2>Separate Chromebooks</h2>
+      <p>Type the same Room Code and Round on both Chromebooks, or use the Share Link after Player 1 finishes.</p>
+
+      <div class="row">
+        <div style="flex:1; min-width:150px;">
+          <label for="roomInput">Room Code</label>
+          <input id="roomInput" type="text" value="NOTE-42" maxlength="14" style="text-transform:uppercase;" />
+        </div>
+        <div style="width:92px;">
+          <label for="roundInput">Round</label>
+          <input id="roundInput" type="number" value="1" min="1" max="50" />
+        </div>
+        <div style="display:flex; align-items:flex-end;">
+          <button class="btn btn-ghost" id="btnRandRoom" type="button">Random</button>
+        </div>
+      </div>
+
+      <div class="mode-grid">
+        <button class="mode-btn" id="btnMultiLooker" type="button">
+          <strong>Player 1: Looker</strong>
+          <span>Memorize the grid, write your short note, and send the link.</span>
+        </button>
+        <button class="mode-btn" id="btnMultiPicker" type="button">
+          <strong>Player 2: Picker</strong>
+          <span>Open the blank grid and pick the 3 targets using Player 1's note.</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- LOOKER READY -->
+    <section id="scrLookReady" class="card center-screen hide">
+      <h2>Player 1: Looker</h2>
+      <p id="lookReadyDesc">Make sure Player 2 isn't peeking! You'll get 10 seconds to study all 9 tiles.</p>
