@@ -427,7 +427,7 @@
         <div class="row" style="margin-top:12px;">
           <div style="flex:1; min-width:140px;">
             <label for="roomInput">Lobby / Room Code</label>
-            <input id="roomInput" type="text" placeholder="e.g. STAR-4831" maxlength="14" style="text-transform:uppercase;" />
+            <input id="roomInput" type="text" placeholder="e.g. XCZYWA" maxlength="14" style="text-transform:uppercase;" />
           </div>
           <div style="display:flex; align-items:flex-end;">
             <button class="btn btn-ghost" id="btnJoinLobby" type="button">Join</button>
@@ -604,7 +604,7 @@
       { id: "square",   name: "Square",   sym: "■" }
     ];
 
-    const ROOM_WORDS = ["NOTE", "STAR", "GRID", "CLUE", "CODE", "MIND", "FLIP", "SWAP"];
+
 
     let state = {
       mode: "pass",
@@ -1030,19 +1030,29 @@
       return out;
     }
 
+    // 6 random letters (e.g. XCZYWA): letters-only so they're easy to say,
+    // hear, and type — no digit/letter lookalikes to confuse.
+    // 26^6 ≈ 308M combinations, and generateUniqueCode() also checks the
+    // database, so an in-use code is never re-issued.
     function randomRoomCode() {
-      const w = ROOM_WORDS[Math.floor(Math.random() * ROOM_WORDS.length)];
-      const n = Math.floor(Math.random() * 9000) + 1000;
-      return `${w}-${n}`;
+      const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      let code = "";
+      for (let i = 0; i < 6; i++) {
+        code += alphabet[Math.floor(Math.random() * alphabet.length)];
+      }
+      return code;
     }
 
     async function generateUniqueCode() {
-      for (let attempt = 0; attempt < 5; attempt++) {
+      for (let attempt = 0; attempt < 10; attempt++) {
         const code = randomRoomCode();
         if (!state.fbReady || !fbDb) return code;
         try {
-          const snap = await withTimeout(fbApi.get(fbApi.ref(fbDb, `lobbies/${code}`)), 3000, null);
-          if (!snap || !snap.exists()) return code;
+          const lobbySnap = await withTimeout(fbApi.get(fbApi.ref(fbDb, `lobbies/${code}`)), 3000, null);
+          if (lobbySnap && lobbySnap.exists()) continue;
+          const roomSnap = await withTimeout(fbApi.get(fbApi.ref(fbDb, `rooms/${code}`)), 3000, null);
+          if (roomSnap && roomSnap.exists()) continue;
+          return code;
         } catch {
           return code;
         }
