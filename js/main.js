@@ -29,7 +29,7 @@ function onRoomSnapshot(v) {
     updateWaitingDiagnostics();
     if (state.fbRole === "picker" && state.currentScreen === "scrWaiting") {
       $("waitingDesc").textContent =
-        `No Player 1 game yet in room ${sanitizeRoomCode(state.room)}. Make sure Player 1 chose the same room code and clicked "Player 1: Looker".`;
+        `No Player 1 game yet. Make sure Player 1 chose the same room code and clicked "Player 1: Looker".`;
     }
     return;
   }
@@ -54,7 +54,7 @@ function onRoomSnapshot(v) {
       return;
     } else {
       $("waitingDesc").textContent =
-        `Room ${sanitizeRoomCode(state.room)} · Round ${round} (${DIFFS[diff].label}) — Player 1 is memorizing / writing. Their note will appear here automatically.`;
+        `Player 1 is memorizing / writing. Their note will appear here automatically.`;
       if (state.currentScreen === "scrMulti") showScreen("scrWaiting");
     }
   } else if (state.fbRole === "looker") {
@@ -281,7 +281,7 @@ async function enterPickerWaiting() {
   state.fbRole = "picker";
   await joinLobbyUI("picker");
   state.lastRoomVal = null;
-  $("waitingDesc").textContent = `Connecting to room ${state.room}…`;
+  $("waitingDesc").textContent = `Connecting…`;
   showScreen("scrWaiting");
   updateLobbyUI();
   const subscribed = await subscribeRoom(subscribeOpts);

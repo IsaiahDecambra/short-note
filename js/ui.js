@@ -74,14 +74,14 @@ export function updateWaitingDiagnostics() {
   const looker = players.find((p) => p && p.role === "looker");
   if (!v || typeof v !== "object") {
     el.textContent = looker
-      ? `Room ${sanitizeRoomCode(state.room)}: ${looker.name} (Looker) is in the lobby but hasn't started the round yet.`
-      : `Room ${sanitizeRoomCode(state.room)}: no game started yet, and no Looker in the lobby.`;
+      ? `${looker.name} (Looker) is in the lobby but hasn't started the round yet.`
+      : `No game started yet, and no Looker in the lobby.`;
   } else if (v.status === "waiting") {
-    el.textContent = `Room found · Round ${v.round} · ${DIFFS[v.diff]?.label || v.diff} · ${looker ? looker.name : "Player 1"} is looking / writing their note…`;
+    el.textContent = `${looker ? looker.name : "Player 1"} is looking / writing their note…`;
   } else if (v.status === "picking") {
-    el.textContent = `Note received · Round ${v.round}`;
+    el.textContent = `Note received`;
   } else {
-    el.textContent = `Round ${v.round} finished`;
+    el.textContent = `Round finished`;
   }
 }
 export function updatePills() {
@@ -136,7 +136,6 @@ export function updateLobbyUI() {
   $("btnRelayStart").classList.toggle("hide", !(state.inLobby && relayMode && state.isHost));
   syncVisibilityUI();
   syncModeUI();
-  $("lobbyCode").textContent = sanitizeRoomCode(state.room) || "—";
   const saved = storageGet("shortnote.name");
   if (saved && !typedName()) $("nameInput").value = saved;
   renderPlayerLists();

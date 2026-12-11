@@ -22,7 +22,6 @@ export function lockNote(subscribeFn) {
   if (state.mode === "pass") {
     showScreen("scrPass");
   } else {
-    $("handoffMeta").textContent = `Room ${state.room} · Round ${state.round} (${DIFFS[state.diff].label})`;
     $("handoffNote").textContent = state.note;
     $("handoffResult").classList.add("hide");
     showScreen("scrHandoff");
