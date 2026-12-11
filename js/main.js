@@ -98,7 +98,8 @@ function handleLobbySettings() {
   if (DIFFS[s.diff]) state.diff = s.diff;
   if (s.round) state.round = s.round;
   if (s.visibility === "public" || s.visibility === "private") state.lobbyVisibility = s.visibility;
-  if (s.maxPlayers) state.maxPlayers = s.maxPlayers;
+  if (s.mode === "classic") state.maxPlayers = s.maxPlayers || 2;
+  else if (s.maxPlayers) state.maxPlayers = s.maxPlayers;
   if (s.mode === "relay" || s.mode === "classic") state.lobbySettingsMode = s.mode;
   $("roundInput").value = state.round;
   syncDiffUI();
@@ -155,8 +156,14 @@ document.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-mode]");
   if (!btn) return;
   state.lobbySettingsMode = btn.dataset.mode;
+  if (state.lobbySettingsMode === "classic") state.maxPlayers = 2;
   syncModeUI();
-  if (state.inLobby && state.isHost) setLobbySettings({ mode: state.lobbySettingsMode });
+  if (state.inLobby && state.isHost) {
+    setLobbySettings({
+      mode: state.lobbySettingsMode,
+      maxPlayers: state.lobbySettingsMode === "classic" ? 2 : (state.maxPlayers || 8)
+    });
+  }
 });
 $("btnRelayStart").addEventListener("click", async () => {
   await ensureRelaySubscription();
@@ -229,7 +236,7 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("settingsModal").classList.contains("hide")) closeSettingsPopup();
 });
 $("btnSettingsConfirm").addEventListener("click", async () => {
-  const maxPlayers = parseInt($("maxPlayersSelect").value, 10) || 8;
+  const maxPlayers = state.lobbySettingsMode === "classic" ? 2 : (parseInt($("maxPlayersSelect").value, 10) || 8);
   state.maxPlayers = maxPlayers;
   if (settingsPopupContext === "create") {
     closeSettingsPopup();

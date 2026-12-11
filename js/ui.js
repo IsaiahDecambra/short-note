@@ -13,6 +13,7 @@ export function syncModeUI() {
   document.querySelectorAll(".mode-seg button[data-mode]").forEach((b) =>
     b.classList.toggle("active", b.dataset.mode === mode)
   );
+  $("maxPlayersWrap")?.classList.toggle("hide", mode !== "relay");
 }
 
 export function syncVisibilityUI() {
@@ -155,7 +156,7 @@ export function updateLobbyUI() {
   $("btnLobbySettings").classList.toggle("hide", !(state.inLobby && state.isHost));
   $("settingsReadonly").classList.toggle("hide", !state.inLobby || state.isHost);
   const relayMode = state.lobbySettings?.mode === "relay";
-  $("settingsReadonlyText").textContent = `${relayMode ? "Relay" : "Classic"} · ${DIFFS[state.diff]?.label || state.diff} · Round ${state.round} · Max ${state.maxPlayers || 8}`;
+  $("settingsReadonlyText").textContent = `${relayMode ? "Relay" : "Classic"} · ${DIFFS[state.diff]?.label || state.diff} · Round ${state.round} · Max ${relayMode ? (state.maxPlayers || 8) : 2}`;
   $("lobbyRoles").classList.toggle("hide", !state.inLobby || relayMode);
   $("btnRelayStart").classList.toggle("hide", !(state.inLobby && relayMode && state.isHost));
   syncVisibilityUI();

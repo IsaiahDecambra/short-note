@@ -278,7 +278,7 @@ export async function joinLobby(role, { onPlayers, onSettings, onChat, host = fa
     try {
       const settingsSnap = await withTimeout(fbGetSnapshot(lobbySettingsPath()), 3000, null);
       const sv = settingsSnap?.exists() ? settingsSnap.val() : null;
-      const limit = sv?.maxPlayers || (sv?.mode === "relay" ? 8 : null);
+      const limit = sv?.mode === "classic" ? 2 : (sv?.maxPlayers || (sv?.mode === "relay" ? 8 : null));
       if (limit) {
         const lobbySnap = await withTimeout(fbGetSnapshot(lobbyPath()), 3000, null);
         const playersHere = lobbySnap?.val() || {};
