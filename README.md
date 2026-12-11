@@ -69,8 +69,7 @@ Players pick a name, then one taps **Create Lobby** (generates a unique
 code like `XCZYWA` — 6 random letters, checked against existing
 lobbies/rooms so a code in use is never re-issued; there is no shared
 default code) and the other
-enters that code and taps **Join**, or opens the invite link
-(`#join=<CODE>`). Presence lives at `lobbies/<CODE>/<clientId>` as
+enters that code and taps **Join**. Presence lives at `lobbies/<CODE>/<clientId>` as
 `{name, role, updatedAt}`, is removed automatically when a tab closes
 (`onDisconnect`), and is shown as a live player list in the lobby and on
 the waiting screen, so both players can confirm they're connected to the

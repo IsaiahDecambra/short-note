@@ -227,21 +227,6 @@ $("btnLeaveLobby").addEventListener("click", async () => {
   $("lobbyMsg").textContent = "Left the lobby.";
 });
 
-$("btnCopyInvite").addEventListener("click", async () => {
-  const url = `${window.location.origin}${window.location.pathname}#join=${sanitizeRoomCode(state.room)}`;
-  try {
-    await navigator.clipboard.writeText(url);
-  } catch {
-    const tmp = document.createElement("input");
-    tmp.value = url;
-    document.body.appendChild(tmp);
-    tmp.select();
-    document.execCommand("copy");
-    document.body.removeChild(tmp);
-  }
-  $("lobbyMsg").textContent = "Invite link copied! Send it to Player 2.";
-});
-
 $("btnMultiLooker").addEventListener("click", async () => {
   state.mode = "multi";
   state.room = sanitizeRoomCode($("roomInput").value) || (await generateUniqueCode());
@@ -413,19 +398,6 @@ $("btnHome").addEventListener("click", () => {
 function checkShareLink() {
   if (!window.location.hash || window.location.hash.length < 2) return;
   const params = new URLSearchParams(window.location.hash.slice(1));
-
-  // Lobby invite link: #join=<CODE> — land in the lobby for that code.
-  const joinCode = sanitizeRoomCode(params.get("join") || "");
-  if (joinCode && !params.get("room")) {
-    state.mode = "multi";
-    state.room = joinCode;
-    $("roomInput").value = joinCode;
-    const savedName = storageGet("shortnote.name");
-    if (savedName && !typedName()) $("nameInput").value = savedName;
-    showScreen("scrMulti");
-    fbInitPromise.then(() => { if (state.fbReady) joinLobbyUI(""); });
-    return;
-  }
 
   const room = params.get("room");
   if (!room) return;
