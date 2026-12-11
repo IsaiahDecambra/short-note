@@ -91,7 +91,11 @@ export function subscribePublicLobbies(onChange) {
 }
 export async function autoSwapRoles(fromRole) {
   if (!state.fbReady || !state.inLobby) return state.fbRole || "";
-  const players = state.lobbyPlayers || {};
+  let players = state.lobbyPlayers || {};
+  try {
+    const snap = await withTimeout(fbGetSnapshot(lobbyPath()), 3000, null);
+    if (snap?.exists()) players = snap.val() || players;
+  } catch {  }
   const myRole = players[state.clientId]?.role || state.fbRole || "";
   if (myRole !== fromRole) {
     if (myRole) state.fbRole = myRole;
@@ -103,8 +107,13 @@ export async function autoSwapRoles(fromRole) {
   const [otherId, other] = otherEntry;
   const theirRole = other.role;
   try {
-    await withTimeout(fbUpdate(`${lobbyPath()}/${state.clientId}`, { role: theirRole, updatedAt: Date.now() }), 4000, null);
-    await withTimeout(fbUpdate(`${lobbyPath()}/${otherId}`, { role: myRole, updatedAt: Date.now() }), 4000, null);
+    const now = Date.now();
+    await withTimeout(fbUpdate(lobbyPath(), {
+      [`${state.clientId}/role`]: theirRole,
+      [`${state.clientId}/updatedAt`]: now,
+      [`${otherId}/role`]: myRole,
+      [`${otherId}/updatedAt`]: now
+    }), 4000, null);
     state.fbRole = theirRole;
     return theirRole;
   } catch (err) {
