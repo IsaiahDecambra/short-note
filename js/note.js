@@ -14,7 +14,8 @@ export function openWritePhase() {
 }
 export function updateCharCount() {
   const cfg = DIFFS[state.diff];
-  $("charCount").textContent = `${$("noteInput").value.length} / ${cfg.chars}`;
+  const limit = state.relayActive && state.relayCharLimit ? state.relayCharLimit : cfg.chars;
+  $("charCount").textContent = `${$("noteInput").value.length} / ${limit}`;
 }
 export function lockNote(subscribeFn) {
   state.note = $("noteInput").value.trim() || "(no note left!)";

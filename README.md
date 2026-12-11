@@ -38,6 +38,7 @@ Each file has a single purpose; `js/main.js` wires them together.
 | `js/look.js` | Looker ready/look phase and its timer |
 | `js/note.js` | Write-note phase and share links |
 | `js/pick.js` | Picker phase, picks, scoring |
+| `js/party.js` | Relay mode (3–8 players): shared board, private notes, turn picks, personal levels/scores |
 | `js/main.js` | Entry point: event wiring, boot, room-snapshot routing |
 
 ## Firebase setup (Realtime Database)
@@ -83,7 +84,11 @@ or **private** (joinable only with its code, never listed). Once a
 player takes Looker or Picker that role button hides for everyone;
 roles swap automatically when a round finishes (triggered by the
 Picker's finishing picks), and tapping Next Round goes straight
-into your new role.
+into your new role. The host can instead set the lobby to **Relay**
+mode (3–8 players, capped at join): everyone memorizes the same
+grid, writes a private note, then picks one tile each in turn on
+the shared board (`relayRooms/<CODE>`, `relayNotes/<CODE>`,
+`relayScores/<CODE>`), with personal score/level progression.
 
 ## How multiplayer syncs
 

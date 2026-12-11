@@ -194,7 +194,7 @@ export function unsubscribeLobby() {
     state.lobbyUnsub = null;
   }
 }
-export async function joinLobby(role, { onPlayers, onSettings, host = false, visibility = "private" } = {}) {
+export async function joinLobby(role, { onPlayers, onSettings, host = false, visibility = "private", mode = "classic" } = {}) {
   const code = sanitizeRoomCode(state.room);
   if (!code) return false;
   state.room = code;
@@ -203,6 +203,20 @@ export async function joinLobby(role, { onPlayers, onSettings, host = false, vis
   storageSet("shortnote.name", typedName() || state.myName);
   state.inLobby = true;
   await fbReadyWithTimeout(4000);
+  if (state.fbReady && !host) {
+    try {
+      const settingsSnap = await withTimeout(fbGetSnapshot(lobbySettingsPath()), 3000, null);
+      if (settingsSnap?.exists() && settingsSnap.val()?.mode === "relay") {
+        const lobbySnap = await withTimeout(fbGetSnapshot(lobbyPath()), 3000, null);
+        const playersHere = lobbySnap?.val() || {};
+        const freshCount = Object.entries(playersHere).filter(([id, p]) => id !== state.clientId && isFreshPlayer(p)).length;
+        if (freshCount >= 8) {
+          state.inLobby = false;
+          return false;
+        }
+      }
+    } catch {  }
+  }
   if (state.fbReady) {
     try {
       const playerPath = `${lobbyPath()}/${state.clientId}`;
@@ -222,7 +236,7 @@ export async function joinLobby(role, { onPlayers, onSettings, host = false, vis
       subscribeLobbySettings(onSettings);
       if (host) {
         state.isHost = true;
-        await setLobbySettings({ diff: state.diff, round: state.round, visibility, hostName: state.myName });
+        await setLobbySettings({ diff: state.diff, round: state.round, visibility, hostName: state.myName, mode });
       }
       startHeartbeat();
       startHostWatchdog();

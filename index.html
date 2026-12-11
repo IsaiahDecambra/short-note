@@ -103,12 +103,19 @@
           <button data-vis="public" type="button">Public</button>
           <button data-vis="private" class="active" type="button">Private</button>
         </div>
+        <label>Mode</label>
+        <div class="seg mode-seg">
+          <button data-mode="classic" type="button">Classic (2P)</button>
+          <button data-mode="relay" type="button">Relay (3–8P)</button>
+        </div>
       </div>
 
       <div id="settingsReadonly" class="hide" style="margin-bottom:12px;">
         <label style="margin:0;">Settings</label>
         <div id="settingsReadonlyText" style="font-weight:700; margin-top:4px;"></div>
       </div>
+
+      <button class="btn btn-good btn-full hide" id="btnRelayStart" type="button" style="margin-bottom:12px;">Start Game</button>
 
       <div id="lobbyRoles" class="mode-grid hide">
         <button class="mode-btn" id="btnMultiLooker" type="button">
@@ -247,6 +254,7 @@
         <li>Player 1 taps Looker, memorizes, writes, and locks the note — it appears on Player 2's screen automatically.</li>
         <li>Player 2 taps Picker and makes their 3 picks; Player 1 sees the result.</li>
         <li>Once a player takes Looker or Picker, that button is hidden for everyone else. Roles swap automatically after each round — tap <strong>Next Round</strong> to play in your new role.</li>
+        <li><strong>Relay mode (3–8 players):</strong> everyone memorizes the same grid, writes their own private note, then picks one tile each in turn — every pick flips live for the group. Your score and level are personal: level up by finding targets to get less look time and fewer characters.</li>
         <li>No connection? Use <strong>Copy Share Link</strong>, or Player 1 can read the note out loud and Player 2 types it in.</li>
       </ul>
     </div>

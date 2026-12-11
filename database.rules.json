@@ -72,6 +72,9 @@
         "visibility": {
           ".validate": "newData.val() === 'public' || newData.val() === 'private'"
         },
+        "mode": {
+          ".validate": "newData.val() === 'classic' || newData.val() === 'relay'"
+        },
         "hostName": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
         },
@@ -103,6 +106,111 @@
         },
         "$other": {
           ".validate": false
+        }
+      }
+    },
+    "relayRooms": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['round', 'diff', 'phase', 'phaseEndsAt', 'turnOrder', 'currentTurnIndex', 'targetsFound', 'updatedAt'])",
+        "round": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50"
+        },
+        "diff": {
+          ".validate": "newData.val() === 'easy' || newData.val() === 'normal' || newData.val() === 'hard'"
+        },
+        "phase": {
+          ".validate": "newData.val() === 'look' || newData.val() === 'write' || newData.val() === 'pick' || newData.val() === 'reveal'"
+        },
+        "phaseEndsAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "turnOrder": {
+          ".validate": "newData.child('0').isString() && newData.child('0').val().length >= 1 && newData.child('0').val().length <= 64"
+        },
+        "startIndex": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+        },
+        "currentTurnIndex": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 7"
+        },
+        "targetsFound": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3"
+        },
+        "picks": {
+          "$pick": {
+            ".validate": "newData.hasChildren(['byId', 'byName', 'tile', 'hit'])",
+            "byId": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+            },
+            "byName": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+            },
+            "tile": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 8"
+            },
+            "hit": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "relayNotes": {
+      "$room": {
+        ".read": true,
+        "$player": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['note', 'updatedAt'])",
+          "note": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "relayScores": {
+      "$room": {
+        ".read": true,
+        "$player": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['name', 'score', 'level', 'hits', 'updatedAt'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "score": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "level": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+          },
+          "hits": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "streak": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "updatedAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },

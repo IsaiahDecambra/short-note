@@ -3,6 +3,7 @@ import { $ } from "./util.js";
 import { showScreen } from "./ui.js";
 import { fbUpdateRoom, autoSwapRoles, advanceRoundAfterFinish } from "./rooms.js";
 export function openPickPhase(hasNote) {
+  $("btnNextRound").textContent = "Next Round (Swap Roles) →";
   $("resultBanner").classList.add("hide");
   $("roundDoneBar").classList.add("hide");
   if (hasNote) {

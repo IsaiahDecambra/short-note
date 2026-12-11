@@ -1,13 +1,14 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, storageGet, storageSet, typedName, isFreshPlayer } from "./util.js";
-import { syncDiffUI, syncVisibilityUI, renderPublicLobbies, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
+import { syncDiffUI, syncVisibilityUI, syncModeUI, renderPublicLobbies, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
 import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, autoSwapRoles, advanceRoundAfterFinish } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
 import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
 import { openWritePhase, updateCharCount, lockNote, buildShareURL } from "./note.js";
 import { openPickPhase, finishRound, renderPickUI } from "./pick.js";
+import { ensureRelaySubscription, stopRelay, startRelayRound, submitRelayNote, enterRelayWriteEarly } from "./party.js";
 function onRoomSnapshot(v) {
   if (!v || typeof v !== "object") {
     state.lastRoomVal = null;
@@ -80,16 +81,20 @@ function handleLobbySettings() {
   if (DIFFS[s.diff]) state.diff = s.diff;
   if (s.round) state.round = s.round;
   if (s.visibility === "public" || s.visibility === "private") state.lobbyVisibility = s.visibility;
+  if (s.mode === "relay" || s.mode === "classic") state.lobbySettingsMode = s.mode;
   $("roundInput").value = state.round;
   syncDiffUI();
   updateLobbyUI();
+  if (state.lobbySettingsMode === "relay") ensureRelaySubscription();
+  else if (state.relayActive) stopRelay();
 }
 async function joinLobbyUI(role, opts = {}) {
   const ok = await joinLobby(role, {
     onPlayers: handleLobbyPlayers,
     onSettings: handleLobbySettings,
     host: !!opts.host,
-    visibility: opts.visibility || "private"
+    visibility: opts.visibility || "private",
+    mode: opts.mode || state.lobbySettingsMode || "classic"
   });
   updateLobbyUI();
   return ok;
@@ -118,7 +123,19 @@ document.addEventListener("click", async (e) => {
   state.room = code;
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
-  await joinLobbyUI("");
+  const joined = await joinLobbyUI("");
+  if (!joined) $("lobbyMsg").textContent = "Lobby is full (8 players).";
+});
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-mode]");
+  if (!btn) return;
+  state.lobbySettingsMode = btn.dataset.mode;
+  syncModeUI();
+  if (state.inLobby && state.isHost) setLobbySettings({ mode: state.lobbySettingsMode });
+});
+$("btnRelayStart").addEventListener("click", async () => {
+  await ensureRelaySubscription();
+  await startRelayRound();
 });
 $("roundInput").addEventListener("change", () => {
   state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
@@ -173,10 +190,12 @@ $("btnJoinLobby").addEventListener("click", async () => {
   state.room = code;
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
-  await joinLobbyUI("");
+  const joined = await joinLobbyUI("");
+  if (!joined) $("lobbyMsg").textContent = "Lobby is full (8 players).";
   updateLobbyUI();
 });
 $("btnLeaveLobby").addEventListener("click", async () => {
+  stopRelay();
   await leaveLobby();
       updateLobbyUI();
   $("lobbyMsg").textContent = "Left the lobby.";
@@ -238,6 +257,8 @@ $("btnMultiPicker").addEventListener("click", async () => {
   await enterPickerWaiting();
 });
 async function enterPickerWaiting() {
+  $("btnWaitingManual").classList.remove("hide");
+  $("btnWaitingBack").classList.remove("hide");
   state.fbRole = "picker";
   await joinLobbyUI("picker");
   state.lastRoomVal = null;
@@ -265,12 +286,19 @@ $("btnWaitingBack").addEventListener("click", async () => {
   updateLobbyUI();
 });
 $("btnStartLook").addEventListener("click", startLookTimer);
-$("btnHideEarly").addEventListener("click", openWritePhase);
+$("btnHideEarly").addEventListener("click", () => {
+  if (state.relayActive) enterRelayWriteEarly();
+  else openWritePhase();
+});
+function handleLockNote() {
+  if (state.relayActive) submitRelayNote();
+  else lockNote(() => subscribeRoom(subscribeOpts));
+}
 $("noteInput").addEventListener("input", updateCharCount);
 $("noteInput").addEventListener("keydown", (e) => {
-  if (e.key === "Enter") lockNote(() => subscribeRoom(subscribeOpts));
+  if (e.key === "Enter") handleLockNote();
 });
-$("btnLockNote").addEventListener("click", () => lockNote(() => subscribeRoom(subscribeOpts)));
+$("btnLockNote").addEventListener("click", handleLockNote);
 $("btnStartPick").addEventListener("click", () => openPickPhase(true));
 $("btnCopyLink").addEventListener("click", async () => {
   const url = buildShareURL();
@@ -296,6 +324,10 @@ $("btnHandoffNext").addEventListener("click", async () => {
   }
 });
 $("btnNextRound").addEventListener("click", async () => {
+  if (state.relayActive) {
+    await startRelayRound((state.relay?.round || state.round) + 1);
+    return;
+  }
   if (state.mode === "pass") {
     state.round += 1;
     openLookReady();
@@ -325,6 +357,7 @@ $("btnHome").addEventListener("click", async () => {
   state.fbRole = null;
   state.joinedViaLink = false;
   state.lastRoomVal = null;
+  stopRelay();
   await leaveLobby();
   state.room = "";
   $("roomInput").value = "";

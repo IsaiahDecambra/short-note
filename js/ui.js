@@ -8,6 +8,13 @@ export function setHelpPauseHandlers(onOpen, onClose) {
   helpOnOpen = onOpen;
   helpOnClose = onClose;
 }
+export function syncModeUI() {
+  const mode = (state.inLobby && state.lobbySettings?.mode) || state.lobbySettingsMode || "classic";
+  document.querySelectorAll(".mode-seg button[data-mode]").forEach((b) =>
+    b.classList.toggle("active", b.dataset.mode === mode)
+  );
+}
+
 export function syncVisibilityUI() {
   const vis = (state.inLobby && state.lobbySettings?.visibility) || state.lobbyVisibility;
   document.querySelectorAll(".vis-seg button[data-vis]").forEach((b) =>
@@ -102,9 +109,12 @@ export function updateLobbyUI() {
   $("lobbyIn").classList.toggle("hide", !state.inLobby);
   $("hostSettings").classList.toggle("hide", !(state.inLobby && state.isHost));
   $("settingsReadonly").classList.toggle("hide", !state.inLobby || state.isHost);
-  $("settingsReadonlyText").textContent = `${DIFFS[state.diff]?.label || state.diff} · Round ${state.round}`;
-  $("lobbyRoles").classList.toggle("hide", !state.inLobby);
+  const relayMode = state.lobbySettings?.mode === "relay";
+  $("settingsReadonlyText").textContent = `${relayMode ? "Relay" : "Classic"} · ${DIFFS[state.diff]?.label || state.diff} · Round ${state.round}`;
+  $("lobbyRoles").classList.toggle("hide", !state.inLobby || relayMode);
+  $("btnRelayStart").classList.toggle("hide", !(state.inLobby && relayMode && state.isHost));
   syncVisibilityUI();
+  syncModeUI();
   $("lobbyCode").textContent = sanitizeRoomCode(state.room) || "—";
   const saved = storageGet("shortnote.name");
   if (saved && !typedName()) $("nameInput").value = saved;
