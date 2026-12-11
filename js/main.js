@@ -78,7 +78,7 @@ const subscribeOpts = {
 function handleLobbyPlayers() {
   updateLobbyUI();
   maybeEnterPickPhase();
-  if (state.fbRole === "looker" && state.currentScreen === "scrMulti" && !state.startingLooker) {
+  if (state.fbRole === "looker" && (state.currentScreen === "scrMulti" || state.currentScreen === "scrWaiting") && !state.startingLooker) {
     const pickerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "picker" && isFreshPlayer(p));
     if (pickerPresent) startAsLooker();
   }
@@ -253,6 +253,14 @@ async function startAsLooker() {
   return true;
 }
 $("btnMultiLooker").addEventListener("click", () => startAsLooker());
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest(".btn-swap-roles")) return;
+  const myRole = state.lobbyPlayers?.[state.clientId]?.role || state.fbRole || "";
+  if (!myRole) return;
+  await autoSwapRoles(myRole);
+  if (state.fbRole === "picker") await enterPickerWaiting();
+  else if (state.fbRole === "looker") await startAsLooker(true);
+});
 $("btnMultiPicker").addEventListener("click", async () => {
   const code = sanitizeRoomCode($("roomInput").value);
   if (!code) {

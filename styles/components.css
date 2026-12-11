@@ -62,6 +62,7 @@ button:focus-visible, input:focus-visible {
   cursor: pointer;
 }
 .mode-btn:hover { border-color: var(--text); }
+.mode-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
 .mode-btn strong { display: block; font-size: 1rem; margin-bottom: 4px; }
 .mode-btn span { font-size: 0.82rem; color: var(--muted); line-height: 1.35; display: block; }
 .row {

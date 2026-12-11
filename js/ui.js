@@ -103,6 +103,27 @@ export function updateRoleUI() {
   const takenByOther = (role) => players.some(([id, p]) => id !== state.clientId && p?.role === role);
   $("btnMultiLooker").classList.toggle("hide", takenByOther("looker"));
   $("btnMultiPicker").classList.toggle("hide", takenByOther("picker"));
+  $("btnMultiLooker").classList.toggle("active", presenceRole === "looker");
+  $("btnMultiPicker").classList.toggle("active", presenceRole === "picker");
+  const roleEntries = players
+    .filter(([, p]) => p?.role === "looker" || p?.role === "picker")
+    .sort((a, b) => (a[1].role === b[1].role ? 0 : a[1].role === "looker" ? -1 : 1));
+  const statusEl = $("roleStatus");
+  if (roleEntries.length) {
+    statusEl.innerHTML = roleEntries.map(([id, p]) => {
+      const label = id === state.clientId ? "You" : (p.name || "Player");
+      const style = id === state.clientId ? ' style="color:var(--good)"' : "";
+      return `<span${style}>${escapeHtml(label)}</span>: ${p.role === "looker" ? "Looker" : "Picker"}`;
+    }).join(" · ");
+    statusEl.classList.remove("hide");
+  } else {
+    statusEl.innerHTML = "";
+    statusEl.classList.add("hide");
+  }
+  const counterpart = players.find(([id, p]) =>
+    id !== state.clientId && ((presenceRole === "looker" && p?.role === "picker") || (presenceRole === "picker" && p?.role === "looker")));
+  const swapVisible = !!(state.inLobby && presenceRole && counterpart);
+  document.querySelectorAll(".btn-swap-roles").forEach((b) => b.classList.toggle("hide", !swapVisible));
 }
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);
