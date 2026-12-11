@@ -40,16 +40,12 @@ export function showHandoffResult(v) {
 
 export function renderPlayerLists() {
   const players = Object.entries(state.lobbyPlayers || {})
-    .map(([id, p]) => ({ id, name: (p && p.name) || "Player", role: (p && p.role) || "" }))
-    .sort((a, b) => {
-      const rank = (r) => (r === "looker" ? 0 : r === "picker" ? 1 : 2);
-      return rank(a.role) - rank(b.role) || a.name.localeCompare(b.name);
-    });
+    .map(([id, p]) => ({ id, name: (p && p.name) || "Player" }))
+    .sort((a, b) => a.name.localeCompare(b.name));
   const html = players.length
     ? players.map((p) => {
-        const roleLabel = p.role === "looker" ? "Player 1 · Looker" : p.role === "picker" ? "Player 2 · Picker" : "in lobby";
-        const you = p.id === state.clientId ? " (you)" : "";
-        return `<div>🟢 <strong>${escapeHtml(p.name)}</strong>${escapeHtml(you)} — ${escapeHtml(roleLabel)}</div>`;
+        const selfStyle = p.id === state.clientId ? ' style="color:var(--good); font-weight:800;"' : "";
+        return `<div${selfStyle}>${escapeHtml(p.name)}</div>`;
       }).join("")
     : `<div style="color:var(--muted);">No one here yet — create or join a lobby above.</div>`;
   document.querySelectorAll(".player-list").forEach((el) => { el.innerHTML = html; });
