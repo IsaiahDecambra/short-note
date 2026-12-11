@@ -31,6 +31,7 @@ export const state = {
   publicLobbies: {},
   publicUnsub: null,
   lastFinishedRound: null,
+  startingLooker: false,
   hostWatchId: null,
   heartbeatId: null,
   lastRoomVal: null
