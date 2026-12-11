@@ -7,7 +7,7 @@ import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js
 import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
 import { openWritePhase, updateCharCount, lockNote } from "./note.js";
-import { openPickPhase, finishRound, renderPickUI } from "./pick.js";
+import { openPickPhase } from "./pick.js";
 import { ensureRelaySubscription, stopRelay, startRelayRound, submitRelayNote, enterRelayWriteEarly } from "./party.js";
 function maybeEnterPickPhase() {
   if (state.fbRole !== "picker") return false;
@@ -39,7 +39,7 @@ function onRoomSnapshot(v) {
   if (key === state.fbLastKey) return;
   state.fbLastKey = key;
   if (state.fbRole === "picker") {
-    state.round = round;
+    state.round = Math.max(state.round || 0, round);
     state.diff = diff;
     syncDiffUI();
     if (v.status === "picking" && v.note) {
@@ -49,15 +49,7 @@ function onRoomSnapshot(v) {
         showScreen("scrWaiting");
       }
     } else if (v.status === "done" && v.note) {
-      if (state.currentScreen === "scrPick" && state.picks.length >= 3) return;
-      state.note = String(v.note);
-      buildBoard();
-      openPickPhase(true);
-      if (Array.isArray(v.picks) && v.picks.length) {
-        state.picks = v.picks.filter((i) => Number.isInteger(i) && i >= 0 && i < 9).slice(0, 3);
-        if (state.picks.length === 3) finishRound(false);
-        renderPickUI();
-      }
+      return;
     } else {
       $("waitingDesc").textContent =
         `Room ${sanitizeRoomCode(state.room)} · Round ${round} (${DIFFS[diff].label}) — Player 1 is memorizing / writing. Their note will appear here automatically.`;
@@ -77,7 +69,7 @@ const subscribeOpts = {
     console.warn("[firebase] room listener error:", err);
     if (state.fbRole === "picker" && state.currentScreen === "scrWaiting") {
       $("waitingDesc").textContent =
-        "Couldn't connect to this lobby. Go back and try again, or Player 1 can read the note out loud.";
+        "Couldn't connect to this lobby. Go back and try again.";
     }
   }
 };
