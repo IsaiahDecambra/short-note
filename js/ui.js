@@ -88,6 +88,11 @@ export function updatePills() {
 }
 export function updateRoleUI() {
   const players = Object.entries(state.lobbyPlayers || {}).filter(([, p]) => isFreshPlayer(p));
+  const mine = players.find(([id]) => id === state.clientId);
+  const presenceRole = (mine && mine[1]?.role) || "";
+  if (state.inLobby && (presenceRole === "looker" || presenceRole === "picker")) {
+    state.fbRole = presenceRole;
+  }
   const takenByOther = (role) => players.some(([id, p]) => id !== state.clientId && p?.role === role);
   $("btnMultiLooker").classList.toggle("hide", takenByOther("looker"));
   $("btnMultiPicker").classList.toggle("hide", takenByOther("picker"));

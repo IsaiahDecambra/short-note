@@ -47,7 +47,7 @@ function onRoomSnapshot(v) {
     } else {
       $("waitingDesc").textContent =
         `Room ${sanitizeRoomCode(state.room)} · Round ${round} (${DIFFS[diff].label}) — Player 1 is memorizing / writing. Their note will appear here automatically.`;
-      if (state.currentScreen !== "scrWaiting") showScreen("scrWaiting");
+      if (state.currentScreen === "scrMulti") showScreen("scrWaiting");
     }
   } else if (state.fbRole === "looker") {
     if (v.status === "done" && v.note) {
@@ -238,6 +238,7 @@ $("btnMultiPicker").addEventListener("click", async () => {
   await enterPickerWaiting();
 });
 async function enterPickerWaiting() {
+  state.fbRole = "picker";
   await joinLobbyUI("picker");
   state.lastRoomVal = null;
   $("waitingDesc").textContent = `Connecting to room ${state.room}…`;
