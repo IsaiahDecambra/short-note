@@ -2,22 +2,18 @@ import { state } from "./state.js";
 import { $, escapeHtml, storageGet, typedName, stopTimer, isFreshPlayer } from "./util.js";
 import { DIFFS } from "./constants.js";
 import { sanitizeRoomCode } from "./rooms.js";
-
 let helpOnOpen = null;
 let helpOnClose = null;
-
 export function setHelpPauseHandlers(onOpen, onClose) {
   helpOnOpen = onOpen;
   helpOnClose = onClose;
 }
-
 export function syncVisibilityUI() {
   const vis = (state.inLobby && state.lobbySettings?.visibility) || state.lobbyVisibility;
   document.querySelectorAll(".vis-seg button[data-vis]").forEach((b) =>
     b.classList.toggle("active", b.dataset.vis === vis)
   );
 }
-
 export function renderPublicLobbies() {
   const wrap = $("publicLobbiesList");
   if (!wrap) return;
@@ -38,20 +34,17 @@ export function renderPublicLobbies() {
       <button class="btn btn-ghost btn-join-public" type="button" data-join-code="${escapeHtml(e.code)}" style="padding:7px 12px;">Join</button>
     </div>`).join("");
 }
-
 export function syncDiffUI() {
   document.querySelectorAll(".diff-seg button[data-diff]").forEach((b) =>
     b.classList.toggle("active", b.dataset.diff === state.diff)
   );
 }
-
 export function showHandoffResult(v) {
   const hits = Number.isInteger(v.hits) ? v.hits : "?";
   const picks = Array.isArray(v.picks) ? v.picks.map((i) => i + 1).join(", ") : "?";
   $("handoffResultText").textContent = `${hits} / 3 found (picks: ${picks})`;
   $("handoffResult").classList.remove("hide");
 }
-
 export function renderPlayerLists() {
   const players = Object.entries(state.lobbyPlayers || {})
     .filter(([, p]) => isFreshPlayer(p))
@@ -66,7 +59,6 @@ export function renderPlayerLists() {
   document.querySelectorAll(".player-list").forEach((el) => { el.innerHTML = html; });
   updateWaitingDiagnostics();
 }
-
 export function updateWaitingDiagnostics() {
   const el = $("waitingRoomState");
   if (!el) return;
@@ -85,9 +77,6 @@ export function updateWaitingDiagnostics() {
     el.textContent = `Round ${v.round} finished`;
   }
 }
-
-// Top-bar pills: room code only while joined to a lobby, round only
-// while on an in-round screen (not home/lobby).
 export function updatePills() {
   const inRound = state.currentScreen !== "scrHome" && state.currentScreen !== "scrMulti";
   $("pillRound").textContent = `ROUND ${state.round}`;
@@ -97,27 +86,19 @@ export function updatePills() {
   $("pillRoom").textContent = state.room;
   $("pillRoom").classList.toggle("hide", !(state.mode === "multi" && state.inLobby && sanitizeRoomCode(state.room)));
 }
-
-// Role buttons: a role taken by anyone is hidden for everyone else, and
-// once you hold a role only yours remains (changing means a consensual
-// swap). The swap button/banner reflect any pending request.
 export function updateRoleUI() {
   const players = Object.entries(state.lobbyPlayers || {}).filter(([, p]) => isFreshPlayer(p));
   const mine = players.find(([id]) => id === state.clientId);
   const myRole = (mine && mine[1]?.role) || (state.inLobby ? state.fbRole : null) || "";
   const takenByOther = (role) => players.some(([id, p]) => id !== state.clientId && p?.role === role);
-
   $("btnMultiLooker").classList.toggle("hide", myRole === "picker" || takenByOther("looker"));
   $("btnMultiPicker").classList.toggle("hide", myRole === "looker" || takenByOther("picker"));
-
   const counterpart = players.find(([id, p]) =>
     id !== state.clientId && ((myRole === "looker" && p?.role === "picker") || (myRole === "picker" && p?.role === "looker")));
   state.swapTargetId = counterpart ? counterpart[0] : null;
-
   const rs = state.roleSwap;
   const swapPending = !!rs;
   $("btnSwapRequest").classList.toggle("hide", !(state.inLobby && myRole && counterpart) || swapPending);
-
   const banner = $("swapBanner");
   if (rs && rs.toId === state.clientId) {
     $("swapText").textContent = `${rs.fromName || "Another player"} wants to swap roles`;
@@ -136,7 +117,6 @@ export function updateRoleUI() {
     banner.classList.add("hide");
   }
 }
-
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);
   $("lobbyIn").classList.toggle("hide", !state.inLobby);
@@ -152,26 +132,21 @@ export function updateLobbyUI() {
   updatePills();
   updateRoleUI();
 }
-
 export function showScreen(screenId) {
   stopTimer();
   state.currentScreen = screenId;
   ["scrHome", "scrMulti", "scrLookReady", "scrLook", "scrWrite", "scrPass", "scrWaiting", "scrHandoff", "scrPick"]
     .forEach((id) => $(id).classList.toggle("hide", id !== screenId));
-
   const onHome = screenId === "scrHome";
   $("topBar").classList.toggle("hide", onHome);
-
   updatePills();
 }
-
 export function openHelp() {
   helpOnOpen?.();
   $("helpModal").classList.remove("hide");
   document.documentElement.style.overflow = "hidden";
   $("btnCloseHelp").focus();
 }
-
 export function closeHelp() {
   $("helpModal").classList.add("hide");
   document.documentElement.style.overflow = "";

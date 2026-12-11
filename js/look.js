@@ -4,15 +4,11 @@ import { $, stopTimer } from "./util.js";
 import { showScreen } from "./ui.js";
 import { buildBoard } from "./board.js";
 import { openWritePhase } from "./note.js";
-
 export function openLookReady() {
   buildBoard();
   state.note = "";
-  $("lookReadyWarn").textContent = "";
-  $("lookReadyWarn").classList.add("hide");
   showScreen("scrLookReady");
 }
-
 export function lookTick() {
   const cfg = DIFFS[state.diff];
   const left = Math.max(0, (state.lookEndsAt - Date.now()) / 1000);
@@ -22,19 +18,15 @@ export function lookTick() {
     openWritePhase();
   }
 }
-
 export function startLookTimer() {
   const cfg = DIFFS[state.diff];
   renderLookGrid();
   showScreen("scrLook");
-
   $("lookTimer").textContent = `${cfg.seconds}s`;
   $("lookBar").style.width = "100%";
-
   state.lookEndsAt = Date.now() + cfg.seconds * 1000;
   state.timerId = setInterval(lookTick, 80);
 }
-
 export function renderLookGrid() {
   const grid = $("lookGrid");
   grid.innerHTML = "";
@@ -49,7 +41,6 @@ export function renderLookGrid() {
     grid.appendChild(el);
   });
 }
-
 export function pauseLookTimer() {
   if (state.currentScreen === "scrLook" && state.timerId && !state.helpPausedLook) {
     state.lookRemainingMs = Math.max(0, state.lookEndsAt - Date.now());
@@ -57,7 +48,6 @@ export function pauseLookTimer() {
     state.helpPausedLook = true;
   }
 }
-
 export function resumeLookTimer() {
   if (state.helpPausedLook) {
     state.helpPausedLook = false;

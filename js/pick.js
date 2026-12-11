@@ -2,11 +2,9 @@ import { state } from "./state.js";
 import { $ } from "./util.js";
 import { showScreen } from "./ui.js";
 import { fbUpdateRoom } from "./rooms.js";
-
 export function openPickPhase(hasNote) {
   $("resultBanner").classList.add("hide");
   $("roundDoneBar").classList.add("hide");
-
   if (hasNote) {
     $("pickerNoteWrap").classList.remove("hide");
     $("manualNoteWrap").classList.add("hide");
@@ -16,18 +14,15 @@ export function openPickPhase(hasNote) {
     $("manualNoteWrap").classList.remove("hide");
     $("manualNoteInput").value = "";
   }
-
   renderPickUI();
   showScreen("scrPick");
 }
-
 export function finishRound(publish = true) {
   const hits = state.picks.filter((i) => state.targets.includes(i)).length;
   state.totalScore += hits;
   state.totalPossible += 3;
   $("pillScore").textContent = `SCORE ${state.totalScore}/${state.totalPossible}`;
   $("pillScore").classList.remove("hide");
-
   const banner = $("resultBanner");
   banner.className = "score-banner " + (hits === 3 ? "great" : hits === 2 ? "ok" : "low");
   $("resultText").textContent =
@@ -37,7 +32,6 @@ export function finishRound(publish = true) {
   $("resultPts").textContent = `${hits} / 3`;
   banner.classList.remove("hide");
   $("roundDoneBar").classList.remove("hide");
-
   if (publish && state.mode === "multi") {
     fbUpdateRoom({
       round: state.round,
@@ -52,21 +46,16 @@ export function finishRound(publish = true) {
   }
   return hits;
 }
-
 export function handlePick(idx) {
   if (state.picks.length >= 3 || state.picks.includes(idx)) return;
   state.picks.push(idx);
-
   if (state.picks.length === 3) finishRound(true);
-
   renderPickUI();
 }
-
 export function renderPickUI() {
   const done = state.picks.length >= 3;
   const left = 3 - state.picks.length;
   $("picksLeft").textContent = done ? "Round complete" : `${left} pick${left === 1 ? "" : "s"} left`;
-
   const tList = $("targetsList");
   tList.innerHTML = "";
   state.targets.forEach((tIdx) => {
@@ -77,17 +66,14 @@ export function renderPickUI() {
     chip.innerHTML = `<span class="${t.cls}" style="font-size:1.15rem;">${t.sym}</span><span>${t.label}</span>`;
     tList.appendChild(chip);
   });
-
   const grid = $("pickGrid");
   grid.innerHTML = "";
   state.tiles.forEach((t, idx) => {
     const picked = state.picks.includes(idx);
     const isTarget = state.targets.includes(idx);
     const showFace = picked || done;
-
     const el = document.createElement("div");
     el.className = "tile";
-
     if (!showFace) {
       el.classList.add("clickable");
       el.innerHTML = `<div class="tile-hidden-num">${idx + 1}</div>`;
@@ -96,7 +82,6 @@ export function renderPickUI() {
       if (picked && isTarget) el.classList.add("hit");
       else if (picked && !isTarget) el.classList.add("miss");
       else if (!picked && isTarget && done) el.classList.add("missed-target");
-
       el.innerHTML = `
         <span class="tile-num">${idx + 1}</span>
         <div class="symbol ${t.cls}">${t.sym}</div>

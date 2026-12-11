@@ -10,9 +10,7 @@
   --bad: #b91c1c;
   --warn: #92400e;
 }
-
 * { box-sizing: border-box; }
-
 body {
   margin: 0;
   font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
@@ -24,36 +22,30 @@ body {
   align-items: flex-start;
   padding: 20px 14px;
 }
-
 .app {
   width: 100%;
   max-width: 560px;
 }
-
 .card {
   background: var(--panel);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 22px;
 }
-
 h1 {
   margin: 0 0 6px;
   font-size: 1.85rem;
 }
-
 h2 {
   margin: 0 0 8px;
   font-size: 1.25rem;
 }
-
 p {
   margin: 0 0 14px;
   color: var(--muted);
   line-height: 1.45;
   font-size: 0.95rem;
 }
-
 .topbar {
   display: flex;
   justify-content: space-between;
@@ -62,13 +54,11 @@ p {
   margin-bottom: 14px;
   flex-wrap: wrap;
 }
-
 .pills {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
 }
-
 .pill {
   font-size: 0.78rem;
   font-weight: 700;
@@ -79,5 +69,4 @@ p {
   color: var(--accent);
   text-transform: uppercase;
 }
-
 .hide { display: none !important; }

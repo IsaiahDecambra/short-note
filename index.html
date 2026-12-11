@@ -22,7 +22,6 @@
       </div>
     </div>
 
-    <!-- HOME SCREEN -->
     <section id="scrHome" class="card">
       <h1>Short Note</h1>
 
@@ -44,7 +43,6 @@
       <button class="btn btn-ghost btn-full btn-help" type="button" style="margin-top:12px;">How to Play</button>
     </section>
 
-    <!-- MULTI-CHROMEBOOK SETUP / LOBBY -->
     <section id="scrMulti" class="card hide">
       <h2>Lobby — Multiplayer</h2>
 
@@ -132,14 +130,11 @@
       <button class="btn btn-ghost btn-full hide" id="btnSwapRequest" type="button" style="margin-top:12px;">Swap Roles</button>
     </section>
 
-    <!-- LOOKER READY -->
     <section id="scrLookReady" class="card center-screen hide">
       <h2>Player 1: Looker</h2>
-      <p id="lookReadyWarn" class="fb-status bad hide"></p>
       <button class="btn btn-good" id="btnStartLook" style="min-width:210px;">Show Grid</button>
     </section>
 
-    <!-- LOOK PHASE -->
     <section id="scrLook" class="card hide">
       <div class="timer-wrap">
         <span>Memorize the 9 tiles!</span>
@@ -150,7 +145,6 @@
       <button class="btn btn-ghost btn-full" id="btnHideEarly">I'm Ready to Write →</button>
     </section>
 
-    <!-- WRITE NOTE PHASE -->
     <section id="scrWrite" class="card hide">
       <h2>Write Your Short Note</h2>
 
@@ -163,13 +157,11 @@
       <button class="btn btn-good btn-full" id="btnLockNote" style="margin-top:14px;">Lock Note &amp; Continue →</button>
     </section>
 
-    <!-- PASS PRIVACY SCREEN (1 Chromebook) -->
     <section id="scrPass" class="card center-screen hide">
       <h2>Note Locked!</h2>
       <button class="btn" id="btnStartPick" style="min-width:220px;">I'm Player 2 — Start</button>
     </section>
 
-    <!-- WAITING FOR PLAYER 1 (Firebase multiplayer) -->
     <section id="scrWaiting" class="card center-screen hide">
       <h2>Waiting for Player 1…</h2>
       <p id="waitingDesc">Connecting to your room…</p>
@@ -184,7 +176,6 @@
       </div>
     </section>
 
-    <!-- MULTI-CHROMEBOOK HANDOFF SCREEN -->
     <section id="scrHandoff" class="card hide">
       <h2>Send to Player 2</h2>
       <p class="fb-status wait" id="fbSyncMsg"></p>
@@ -207,7 +198,6 @@
       <p id="copyMsg" style="font-size:0.85rem; color:var(--good); margin:0;" class="hide">Link copied! Paste it to your friend.</p>
     </section>
 
-    <!-- PICK PHASE & RESULTS -->
     <section id="scrPick" class="card hide">
       <div id="resultBanner" class="score-banner hide">
         <span id="resultText"></span>
@@ -239,12 +229,11 @@
     </section>
   </div>
 
-  <!-- HOW TO PLAY (viewable any time via the How to Play button) -->
   <div id="helpModal" class="help-overlay hide" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <div class="help-box">
       <div class="help-head">
         <h2 id="helpTitle" style="margin:0;">How to Play</h2>
-        <button class="btn btn-ghost" id="btnCloseHelp" type="button" style="padding:7px 12px; font-size:0.85rem;">Close ✕</button>
+        <button class="btn btn-ghost" id="btnCloseHelp" type="button" style="padding:7px 12px; font-size:0.85rem;">Close</button>
       </div>
 
       <h3>The goal</h3>

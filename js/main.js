@@ -8,7 +8,6 @@ import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
 import { openWritePhase, updateCharCount, lockNote, buildShareURL } from "./note.js";
 import { openPickPhase, finishRound, renderPickUI } from "./pick.js";
-
 function onRoomSnapshot(v) {
   if (!v || typeof v !== "object") {
     state.lastRoomVal = null;
@@ -21,28 +20,22 @@ function onRoomSnapshot(v) {
   }
   state.lastRoomVal = v;
   updateWaitingDiagnostics();
-
   const round = Number(v.round) || state.round;
   const diff = DIFFS[v.diff] ? v.diff : state.diff;
   const key = `${round}|${v.status || ""}|${v.note || ""}|${v.hits ?? ""}`;
   if (key === state.fbLastKey) return;
   state.fbLastKey = key;
-
   if (state.fbRole === "picker") {
-    // Player 1 is authoritative for round + difficulty, so both
-    // Chromebooks derive the identical board from the same seed.
     state.round = round;
     state.diff = diff;
     syncDiffUI();
-
     if (v.status === "picking" && v.note) {
-      // Already picking this exact note (e.g. arrived via share link)? Don't reset.
       if (state.currentScreen === "scrPick" && state.note === String(v.note) && state.picks.length < 3) return;
       state.note = String(v.note);
       buildBoard();
       openPickPhase(true);
     } else if (v.status === "done" && v.note) {
-      if (state.currentScreen === "scrPick" && state.picks.length >= 3) return; // our own result
+      if (state.currentScreen === "scrPick" && state.picks.length >= 3) return;
       state.note = String(v.note);
       buildBoard();
       openPickPhase(true);
@@ -60,26 +53,22 @@ function onRoomSnapshot(v) {
     if (v.status === "done" && v.note) showHandoffResult(v);
   }
 }
-
 const subscribeOpts = {
   onSnapshot: onRoomSnapshot,
   onError: (err) => {
     console.warn("[firebase] room listener error:", err);
     if (state.fbRole === "picker" && state.currentScreen === "scrWaiting") {
       $("waitingDesc").textContent =
-        "Couldn't listen to Firebase for this room (check database.rules.json is deployed). Use the manual button below, or go Back and use a Share Link.";
+        "Couldn't connect to this lobby. Go back and try again, or Player 1 can read the note out loud.";
     }
   }
 };
-
 function handleLobbyPlayers() {
   updateLobbyUI();
 }
-
 function handleRoleSwap() {
   updateLobbyUI();
 }
-
 function handleLobbySettings() {
   const s = state.lobbySettings;
   if (!s) return;
@@ -90,7 +79,6 @@ function handleLobbySettings() {
   syncDiffUI();
   updateLobbyUI();
 }
-
 async function joinLobbyUI(role, opts = {}) {
   const ok = await joinLobby(role, {
     onPlayers: handleLobbyPlayers,
@@ -102,10 +90,6 @@ async function joinLobbyUI(role, opts = {}) {
   updateLobbyUI();
   return ok;
 }
-
-// Difficulty buttons exist on the home screen (pass-and-play) and in the
-// lobby host-settings panel; both groups stay in sync. In a lobby only
-// the host's change is published as the shared setting.
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-diff]");
   if (!btn) return;
@@ -113,9 +97,6 @@ document.addEventListener("click", (e) => {
   syncDiffUI();
   if (state.inLobby && state.isHost) setLobbySettings({ diff: state.diff });
 });
-
-// Visibility buttons: pre-create choice in the not-in-lobby panel, and
-// the host's toggle in host settings. Only the host publishes changes.
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-vis]");
   if (!btn) return;
@@ -125,8 +106,6 @@ document.addEventListener("click", (e) => {
     setLobbySettings({ visibility: state.lobbyVisibility }).then(() => syncPublicLobby());
   }
 });
-
-// Joining a public lobby from the browsable list.
 document.addEventListener("click", async (e) => {
   const btn = e.target.closest("button[data-join-code]");
   if (!btn) return;
@@ -137,32 +116,26 @@ document.addEventListener("click", async (e) => {
   $("lobbyMsg").textContent = "";
   await joinLobbyUI("");
 });
-
 $("btnSwapRequest").addEventListener("click", async () => {
   if (state.swapTargetId) await requestRoleSwap(state.swapTargetId);
 });
-
 $("btnSwapAccept").addEventListener("click", async () => {
   await acceptRoleSwap();
   updateLobbyUI();
 });
-
 $("btnSwapDecline").addEventListener("click", async () => {
   await clearRoleSwap();
   updateLobbyUI();
 });
-
 $("btnSwapCancel").addEventListener("click", async () => {
   await clearRoleSwap();
   updateLobbyUI();
 });
-
 $("roundInput").addEventListener("change", () => {
   state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
   $("roundInput").value = state.round;
   if (state.inLobby && state.isHost) setLobbySettings({ round: state.round });
 });
-
 $("btnPassPlay").addEventListener("click", () => {
   state.mode = "pass";
   state.room = randomRoomCode();
@@ -171,7 +144,6 @@ $("btnPassPlay").addEventListener("click", () => {
   state.totalPossible = 0;
   openLookReady();
 });
-
 $("btnMultiSetup").addEventListener("click", () => {
   state.mode = "multi";
   $("roomInput").value = state.room;
@@ -181,7 +153,6 @@ $("btnMultiSetup").addEventListener("click", () => {
   showScreen("scrMulti");
   updateLobbyUI();
 });
-
 $("nameInput").addEventListener("input", () => {
   const n = typedName();
   if (n) storageSet("shortnote.name", n);
@@ -190,14 +161,11 @@ $("nameInput").addEventListener("input", () => {
     fbUpdate(`${lobbyPath()}/${getClientId()}`, { name: state.myName, updatedAt: Date.now() }).catch(() => {});
   }
 });
-
-// Host name changes also update the public listing label.
 $("nameInput").addEventListener("change", () => {
   if (state.inLobby && state.isHost) {
     setLobbySettings({ hostName: displayNameFor(state.fbRole) }).then(() => syncPublicLobby());
   }
 });
-
 $("btnCreateLobby").addEventListener("click", async () => {
   await fbReadyWithTimeout(4000);
   const code = await generateUniqueCode();
@@ -207,7 +175,6 @@ $("btnCreateLobby").addEventListener("click", async () => {
   await joinLobbyUI("", { host: true, visibility: state.lobbyVisibility });
   updateLobbyUI();
 });
-
 $("btnJoinLobby").addEventListener("click", async () => {
   const code = sanitizeRoomCode($("roomInput").value);
   if (!code) {
@@ -220,13 +187,11 @@ $("btnJoinLobby").addEventListener("click", async () => {
   await joinLobbyUI("");
   updateLobbyUI();
 });
-
 $("btnLeaveLobby").addEventListener("click", async () => {
   await leaveLobby();
       updateLobbyUI();
   $("lobbyMsg").textContent = "Left the lobby.";
 });
-
 $("btnMultiLooker").addEventListener("click", async () => {
   state.mode = "multi";
   state.room = sanitizeRoomCode($("roomInput").value) || (await generateUniqueCode());
@@ -241,16 +206,10 @@ $("btnMultiLooker").addEventListener("click", async () => {
   fbUnsubscribe();
   state.fbRole = "looker";
   state.joinedViaLink = false;
-
-  // Show up in the lobby as Looker, then claim the room with this
-  // round/difficulty (clears any old note/picks) so a waiting
-  // Player 2 syncs to the same board and sees "waiting".
   await joinLobbyUI("looker");
-
   await fbReadyWithTimeout(4000);
-  let claimOk = false;
   if (state.fbReady) {
-    claimOk = await fbUpdateRoom({
+    await fbUpdateRoom({
       round: state.round,
       diff: state.diff,
       status: "waiting",
@@ -260,14 +219,7 @@ $("btnMultiLooker").addEventListener("click", async () => {
     });
   }
   openLookReady();
-  if (!claimOk) {
-    const warn = $("lookReadyWarn");
-    warn.textContent =
-      "⚠️ Firebase room claim FAILED (is database.rules.json deployed? Is this device online?) — Player 2 won't sync; you'll need the Share Link fallback.";
-    warn.classList.remove("hide");
-  }
 });
-
 $("btnMultiPicker").addEventListener("click", async () => {
   const code = sanitizeRoomCode($("roomInput").value);
   if (!code) {
@@ -277,41 +229,32 @@ $("btnMultiPicker").addEventListener("click", async () => {
   state.mode = "multi";
   state.room = code;
   $("roomInput").value = code;
-  // Tentative only — Firebase (Player 1) is authoritative once connected.
   state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
   state.note = "";
   state.fbRole = "picker";
   state.joinedViaLink = false;
   state.lastRoomVal = null;
-
-  // Show up in the lobby as Picker so Player 1 can see us.
   await joinLobbyUI("picker");
-
   $("waitingDesc").textContent = `Connecting to room ${state.room}…`;
   showScreen("scrWaiting");
   updateLobbyUI();
   const subscribed = await subscribeRoom(subscribeOpts);
   if (!subscribed && state.currentScreen === "scrWaiting") {
-    // Firebase unreachable: fall back to typing the note in manually.
     buildBoard();
     openPickPhase(false);
   }
-  // Otherwise onRoomSnapshot drives the UI: waiting → picking → done.
 });
-
 $("btnWaitingManual").addEventListener("click", () => {
   fbUnsubscribe();
   state.fbRole = null;
   buildBoard();
   openPickPhase(false);
 });
-
 $("btnWaitingBack").addEventListener("click", () => {
   fbUnsubscribe();
   state.fbRole = null;
   showScreen("scrMulti");
 });
-
 $("btnStartLook").addEventListener("click", startLookTimer);
 $("btnHideEarly").addEventListener("click", openWritePhase);
 $("noteInput").addEventListener("input", updateCharCount);
@@ -320,7 +263,6 @@ $("noteInput").addEventListener("keydown", (e) => {
 });
 $("btnLockNote").addEventListener("click", () => lockNote(() => subscribeRoom(subscribeOpts)));
 $("btnStartPick").addEventListener("click", () => openPickPhase(true));
-
 $("btnCopyLink").addEventListener("click", async () => {
   const url = buildShareURL();
   try {
@@ -335,7 +277,6 @@ $("btnCopyLink").addEventListener("click", async () => {
   }
   $("copyMsg").classList.remove("hide");
 });
-
 $("btnHandoffNext").addEventListener("click", () => {
   fbUnsubscribe();
   state.fbRole = null;
@@ -351,7 +292,6 @@ $("btnHandoffNext").addEventListener("click", () => {
   }
   showScreen("scrMulti");
 });
-
 $("btnNextRound").addEventListener("click", () => {
   fbUnsubscribe();
   state.fbRole = null;
@@ -372,7 +312,6 @@ $("btnNextRound").addEventListener("click", () => {
     showScreen("scrMulti");
   }
 });
-
 document.querySelectorAll(".btn-help").forEach((btn) =>
   btn.addEventListener("click", openHelp)
 );
@@ -384,10 +323,6 @@ $("helpModal").addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("helpModal").classList.contains("hide")) closeHelp();
 });
-
-// Menu closes the current session: leave the lobby (transferring host
-// if needed), drop room subscriptions, and reset score/round/code so
-// the player can immediately start a fresh Local Play or Multiplayer game.
 $("btnHome").addEventListener("click", async () => {
   fbUnsubscribe();
   state.fbRole = null;
@@ -406,14 +341,11 @@ $("btnHome").addEventListener("click", async () => {
   showScreen("scrHome");
   updateLobbyUI();
 });
-
 function checkShareLink() {
   if (!window.location.hash || window.location.hash.length < 2) return;
   const params = new URLSearchParams(window.location.hash.slice(1));
-
   const room = params.get("room");
   if (!room) return;
-
   state.mode = "multi";
   state.room = sanitizeRoomCode(room);
   state.round = Math.max(1, parseInt(params.get("round"), 10) || 1);
@@ -422,17 +354,13 @@ function checkShareLink() {
   state.fbRole = "picker";
   state.joinedViaLink = true;
   syncDiffUI();
-
   if (state.note) {
-    // Link already carries the note: playable even if Firebase fails.
-    // Subscribe once ready so the result syncs back to Player 1 live.
     buildBoard();
     openPickPhase(true);
     fbInitPromise.then(() => {
       if (state.fbReady && state.joinedViaLink && state.currentScreen === "scrPick") subscribeRoom(subscribeOpts);
     });
   } else {
-    // No note in the link: wait for Player 1 to publish it via Firebase.
     $("waitingDesc").textContent = `Connecting to room ${state.room}…`;
     showScreen("scrWaiting");
     subscribeRoom(subscribeOpts).then((subscribed) => {
@@ -443,16 +371,12 @@ function checkShareLink() {
     });
   }
 }
-
 const fbInitPromise = initFirebase();
-// If we joined as Picker before Firebase finished loading (waiting
-// screen), subscribe automatically once it's ready.
 fbInitPromise.then(() => {
   if (state.fbReady) subscribePublicLobbies(renderPublicLobbies);
   if (state.fbReady && state.fbRole === "picker" && !state.fbUnsub && state.currentScreen === "scrWaiting") {
     subscribeRoom(subscribeOpts);
   }
-  // If we joined a lobby before Firebase finished loading, (re)join presence.
   if (state.fbReady && state.inLobby && (!state.lobbyUnsub || !state.lobbySettingsUnsub)) {
     joinLobbyUI(state.fbRole || "");
   }

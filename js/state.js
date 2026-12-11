@@ -10,9 +10,8 @@ export const state = {
   picks: [],
   note: "",
   timerId: null,
-  // Firebase multiplayer (optional: pass-and-play + share link work without it)
   fbReady: false,
-  fbRole: null, // "looker" | "picker" | null
+  fbRole: null,
   fbUnsub: null,
   currentScreen: "scrHome",
   joinedViaLink: false,
@@ -20,7 +19,6 @@ export const state = {
   helpPausedLook: false,
   lookEndsAt: 0,
   lookRemainingMs: 0,
-  // Lobby / presence
   clientId: "",
   myName: "",
   inLobby: false,

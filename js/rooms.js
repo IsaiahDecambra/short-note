@@ -1,38 +1,27 @@
 import { state } from "./state.js";
 import { withTimeout, storageGet, storageSet, typedName, isFreshPlayer } from "./util.js";
 import { fbReadyWithTimeout, fbGetSnapshot, fbSet, fbUpdate, fbRemove, fbOnValue, fbOnDisconnectRemove, fbOnDisconnectCancel } from "./firebase-client.js";
-
 let lobbyPlayersCallback = null;
-
 export function sanitizeRoomCode(code) {
   const clean = String(code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "-").replace(/^-+|-+$/g, "");
   return clean.slice(0, 14);
 }
-
 export function fbRoomPath() {
-  // RTDB keys cannot contain . # $ [ ] /
   return `rooms/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
 }
-
 export function lobbyPath() {
   return `lobbies/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
 }
-
-// Host-owned game settings for a lobby (difficulty + start round).
-// Only the host writes these; everyone in the lobby subscribes.
 export function lobbySettingsPath() {
   return `lobbySettings/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
 }
-
 let lobbySettingsCallback = null;
-
 export function unsubscribeLobbySettings() {
   if (state.lobbySettingsUnsub) {
-    try { state.lobbySettingsUnsub(); } catch { /* already gone */ }
+    try { state.lobbySettingsUnsub(); } catch {  }
     state.lobbySettingsUnsub = null;
   }
 }
-
 export function subscribeLobbySettings(onSettings) {
   unsubscribeLobbySettings();
   if (!state.fbReady) return;
@@ -48,7 +37,6 @@ export function subscribeLobbySettings(onSettings) {
     console.warn("[firebase] subscribeLobbySettings failed:", err);
   }
 }
-
 export async function setLobbySettings(partial) {
   if (!state.fbReady) await fbReadyWithTimeout(3000);
   if (!state.fbReady) return false;
@@ -64,14 +52,9 @@ export async function setLobbySettings(partial) {
     return false;
   }
 }
-
-// Public-lobby directory: only lobbies the host marked public appear
-// here, so private codes stay out of the browsable list. Only the host
-// client maintains its own entry (on settings changes and on leave).
 export function publicLobbyPath() {
   return `publicLobbies/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
 }
-
 export async function syncPublicLobby() {
   if (!state.fbReady || !state.isHost) return;
   try {
@@ -89,12 +72,11 @@ export async function syncPublicLobby() {
     } else {
       await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
     }
-  } catch { /* already gone */ }
+  } catch {  }
 }
-
 export function subscribePublicLobbies(onChange) {
   if (state.publicUnsub) {
-    try { state.publicUnsub(); } catch { /* already gone */ }
+    try { state.publicUnsub(); } catch {  }
     state.publicUnsub = null;
   }
   if (!state.fbReady) return;
@@ -107,22 +89,16 @@ export function subscribePublicLobbies(onChange) {
     console.warn("[firebase] subscribePublicLobbies failed:", err);
   }
 }
-
-// Consensual role swap between the two players who have taken roles.
-// Stored separately from presence so player entries stay clean.
 export function roleSwapPath() {
   return `roleSwaps/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
 }
-
 let roleSwapCallback = null;
-
 export function unsubscribeRoleSwap() {
   if (state.roleSwapUnsub) {
-    try { state.roleSwapUnsub(); } catch { /* already gone */ }
+    try { state.roleSwapUnsub(); } catch {  }
     state.roleSwapUnsub = null;
   }
 }
-
 export function subscribeRoleSwap(onRoleSwap) {
   unsubscribeRoleSwap();
   if (!state.fbReady) return;
@@ -136,7 +112,6 @@ export function subscribeRoleSwap(onRoleSwap) {
     console.warn("[firebase] subscribeRoleSwap failed:", err);
   }
 }
-
 export async function requestRoleSwap(toId) {
   if (!state.fbReady || !toId) return false;
   try {
@@ -151,15 +126,13 @@ export async function requestRoleSwap(toId) {
     return false;
   }
 }
-
 export async function clearRoleSwap() {
   if (!state.fbReady) { state.roleSwap = null; return; }
   try {
     await withTimeout(fbRemove(roleSwapPath()), 3000, null);
-  } catch { /* already gone */ }
+  } catch {  }
   state.roleSwap = null;
 }
-
 export async function acceptRoleSwap() {
   const rs = state.roleSwap;
   if (!rs || !state.fbReady) return false;
@@ -180,7 +153,6 @@ export async function acceptRoleSwap() {
   await clearRoleSwap();
   return true;
 }
-
 export function getClientId() {
   if (state.clientId) return state.clientId;
   let id = storageGet("shortnote.clientId");
@@ -191,7 +163,6 @@ export function getClientId() {
   state.clientId = id;
   return id;
 }
-
 export function displayNameFor(role) {
   const n = typedName() || state.myName;
   if (n) return n;
@@ -199,9 +170,6 @@ export function displayNameFor(role) {
   if (role === "picker") return "Player 2";
   return "Player";
 }
-
-// Returns true if the write was acknowledged within a few seconds.
-// If it times out the write may still land when the connection recovers.
 export async function fbUpdateRoom(partial) {
   if (!state.fbReady) await fbReadyWithTimeout(3000);
   if (!state.fbReady) return false;
@@ -217,17 +185,13 @@ export async function fbUpdateRoom(partial) {
     return false;
   }
 }
-
 export function fbUnsubscribe() {
   if (state.fbUnsub) {
-    try { state.fbUnsub(); } catch { /* already gone */ }
+    try { state.fbUnsub(); } catch {  }
     state.fbUnsub = null;
   }
   state.fbLastKey = "";
 }
-
-// Subscribe to this room's node. Resolves false if Firebase never became
-// ready in time, so callers can fall back to the manual flow.
 export async function subscribeRoom({ onSnapshot, onError } = {}) {
   fbUnsubscribe();
   if (!state.fbReady) {
@@ -242,14 +206,12 @@ export async function subscribeRoom({ onSnapshot, onError } = {}) {
     return false;
   }
 }
-
 export function stopHeartbeat() {
   if (state.heartbeatId) {
     clearInterval(state.heartbeatId);
     state.heartbeatId = null;
   }
 }
-
 export function startHeartbeat() {
   stopHeartbeat();
   state.heartbeatId = setInterval(() => {
@@ -258,14 +220,12 @@ export function startHeartbeat() {
     }
   }, 15000);
 }
-
 export function unsubscribeLobby() {
   if (state.lobbyUnsub) {
-    try { state.lobbyUnsub(); } catch { /* already gone */ }
+    try { state.lobbyUnsub(); } catch {  }
     state.lobbyUnsub = null;
   }
 }
-
 export async function joinLobby(role, { onPlayers, onSettings, onRoleSwap, host = false, visibility = "private" } = {}) {
   const code = sanitizeRoomCode(state.room);
   if (!code) return false;
@@ -274,26 +234,22 @@ export async function joinLobby(role, { onPlayers, onSettings, onRoleSwap, host 
   state.myName = displayNameFor(role || state.fbRole);
   storageSet("shortnote.name", typedName() || state.myName);
   state.inLobby = true;
-
   await fbReadyWithTimeout(4000);
   if (state.fbReady) {
     try {
       const playerPath = `${lobbyPath()}/${state.clientId}`;
-      // Remove our presence automatically if this tab closes/crashes.
       fbOnDisconnectRemove(playerPath).catch(() => {});
-      // Preserve original joinedAt across rejoins/role changes so host
-      // succession seniority is stable.
       let joinedAt = Date.now();
       try {
         const existing = await withTimeout(fbGetSnapshot(playerPath), 3000, null);
         if (existing?.exists()) joinedAt = existing.val()?.joinedAt || joinedAt;
-      } catch { /* new player */ }
+      } catch {  }
       const ok = await withTimeout(
         fbSet(playerPath, { name: state.myName, role: role || "", updatedAt: Date.now(), joinedAt }),
         4000,
         false
       );
-      if (ok === false) console.warn("[firebase] presence write not confirmed — check database.rules.json is deployed");
+      if (ok === false) console.warn("[firebase] presence write not confirmed");
       subscribeLobby(onPlayers);
       subscribeLobbySettings(onSettings);
       subscribeRoleSwap(onRoleSwap);
@@ -309,7 +265,6 @@ export async function joinLobby(role, { onPlayers, onSettings, onRoleSwap, host 
   }
   return true;
 }
-
 export function subscribeLobby(onPlayers) {
   unsubscribeLobby();
   if (!state.fbReady) return;
@@ -323,13 +278,6 @@ export function subscribeLobby(onPlayers) {
     console.warn("[firebase] subscribeLobby failed:", err);
   }
 }
-
-// ---- Host succession ----------------------------------------------------
-// The host is whoever lobbySettings.hostId names. If that player is
-// gone (presence removed by onDisconnect/explicit leave, or stale past
-// the heartbeat window), the senior-most remaining player (earliest
-// joinedAt, tie-broken by client id) claims hosting. Every client runs
-// the same election, so only the successor acts.
 export function pickSuccessor(excludeId = null) {
   const candidates = Object.entries(state.lobbyPlayers || {})
     .filter(([id, p]) => id !== excludeId && isFreshPlayer(p))
@@ -338,20 +286,18 @@ export function pickSuccessor(excludeId = null) {
       idA.localeCompare(idB));
   return candidates[0] || null;
 }
-
 export async function maybeTakeOverHost() {
   if (!state.inLobby || !state.fbReady || !state.clientId) return;
   const s = state.lobbySettings;
   if (!s?.hostId || s.hostId === state.clientId) return;
   const hostEntry = state.lobbyPlayers?.[s.hostId];
-  if (hostEntry && isFreshPlayer(hostEntry)) return; // host still here
+  if (hostEntry && isFreshPlayer(hostEntry)) return;
   const successor = pickSuccessor();
   if (!successor || successor[0] !== state.clientId) return;
   console.info("[firebase] host departed — claiming host for this lobby");
   state.isHost = true;
   await setLobbySettings({ hostName: state.myName || "Player" });
 }
-
 export function startHostWatchdog() {
   stopHostWatchdog();
   state.hostWatchId = setInterval(() => {
@@ -359,14 +305,12 @@ export function startHostWatchdog() {
     lobbyPlayersCallback?.();
   }, 5000);
 }
-
 export function stopHostWatchdog() {
   if (state.hostWatchId) {
     clearInterval(state.hostWatchId);
     state.hostWatchId = null;
   }
 }
-
 export async function leaveLobby() {
   stopHeartbeat();
   stopHostWatchdog();
@@ -383,15 +327,12 @@ export async function leaveLobby() {
       if (wasHost) {
         const successor = pickSuccessor(state.clientId);
         if (successor) {
-          // Hand hosting over before we disappear; settings and any
-          // public listing survive under the new host.
           await withTimeout(
             fbUpdate(lobbySettingsPath(), { hostId: successor[0], hostName: successor[1]?.name || "Player", updatedAt: Date.now() }),
             4000,
             null
           );
         } else {
-          // Nobody left to host: clean up settings + listing.
           await withTimeout(fbRemove(lobbySettingsPath()), 3000, null);
           await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
         }
@@ -399,7 +340,7 @@ export async function leaveLobby() {
       if (swapInvolvedMe) {
         await withTimeout(fbRemove(roleSwapPath()), 3000, null);
       }
-    } catch { /* already gone */ }
+    } catch {  }
   }
   state.inLobby = false;
   state.lobbyPlayers = {};
@@ -409,11 +350,6 @@ export async function leaveLobby() {
   state.swapTargetId = null;
   state.fbRole = null;
 }
-
-// 6 random letters (e.g. XCZYWA): letters-only so they're easy to say,
-// hear, and type — no digit/letter lookalikes to confuse.
-// 26^6 ≈ 308M combinations, and generateUniqueCode() also checks the
-// database, so an in-use code is never re-issued.
 export function randomRoomCode() {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   let code = "";
@@ -422,7 +358,6 @@ export function randomRoomCode() {
   }
   return code;
 }
-
 export async function generateUniqueCode() {
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = randomRoomCode();
