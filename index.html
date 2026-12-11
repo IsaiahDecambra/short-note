@@ -52,12 +52,7 @@
       </div>
 
       <div id="lobbyNotIn">
-        <label>Visibility</label>
-        <div class="seg vis-seg">
-          <button data-vis="public" type="button">Public</button>
-          <button data-vis="private" class="active" type="button">Private</button>
-        </div>
-        <button class="btn btn-good btn-full" id="btnCreateLobby" type="button">Create Lobby (make a new code)</button>
+        <button class="btn btn-good btn-full" id="btnCreateLobby" type="button">Create Lobby</button>
         <div class="row" style="margin-top:12px;">
           <div style="flex:1; min-width:140px;">
             <label for="roomInput">Lobby / Room Code</label>
@@ -78,33 +73,9 @@
         <div class="note-box">
           <div class="player-list" id="playerList" style="font-size:0.92rem;"></div>
           <div class="row" style="margin-top:10px; margin-bottom:0;">
+            <button class="btn btn-ghost hide" id="btnLobbySettings" type="button" style="flex:1;">Settings</button>
             <button class="btn btn-ghost" id="btnLeaveLobby" type="button" style="flex:1;">Leave Lobby</button>
           </div>
-        </div>
-      </div>
-
-      <div id="hostSettings" class="hide">
-        <label>Difficulty</label>
-        <div class="seg diff-seg">
-          <button data-diff="easy" type="button">Easy<br><small>12s · 30 chars</small></button>
-          <button data-diff="normal" class="active" type="button">Normal<br><small>10s · 25 chars</small></button>
-          <button data-diff="hard" type="button">Hard<br><small>7s · 18 chars</small></button>
-        </div>
-        <div class="row">
-          <div style="width:110px;">
-            <label for="roundInput">Start Round</label>
-            <input id="roundInput" type="number" value="1" min="1" max="50" />
-          </div>
-        </div>
-        <label>Visibility</label>
-        <div class="seg vis-seg">
-          <button data-vis="public" type="button">Public</button>
-          <button data-vis="private" class="active" type="button">Private</button>
-        </div>
-        <label>Mode</label>
-        <div class="seg mode-seg">
-          <button data-mode="classic" type="button">Classic (2P)</button>
-          <button data-mode="relay" type="button">Relay (3–8P)</button>
         </div>
       </div>
 
@@ -251,6 +222,52 @@
         <li><strong>Relay mode (3–8 players):</strong> everyone memorizes the same grid, writes their own private note, then picks one tile each in turn — every pick flips live for the group. Your score and level are personal: level up by finding targets to get less look time and fewer characters.</li>
         <li>Both players need to be in the lobby and ready before a round can start — the game waits for your partner rather than letting either of you play on alone.</li>
       </ul>
+    </div>
+  </div>
+
+  <div id="settingsModal" class="help-overlay hide" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="help-box">
+      <div class="help-head">
+        <h2 id="settingsTitle" style="margin:0;">Create Lobby</h2>
+        <button class="btn btn-ghost" id="btnSettingsClose" type="button" style="padding:7px 12px; font-size:0.85rem;">Close</button>
+      </div>
+      <div id="settingsEditOnly" class="hide">
+        <label>Difficulty</label>
+        <div class="seg diff-seg">
+          <button data-diff="easy" type="button">Easy<br><small>12s · 30 chars</small></button>
+          <button data-diff="normal" class="active" type="button">Normal<br><small>10s · 25 chars</small></button>
+          <button data-diff="hard" type="button">Hard<br><small>7s · 18 chars</small></button>
+        </div>
+        <div class="row">
+          <div style="width:110px;">
+            <label for="roundInput">Start Round</label>
+            <input id="roundInput" type="number" value="1" min="1" max="50" />
+          </div>
+        </div>
+      </div>
+      <label>Mode</label>
+      <div class="seg mode-seg">
+        <button data-mode="classic" type="button">Classic (2P)</button>
+        <button data-mode="relay" type="button">Relay (3–8P)</button>
+      </div>
+      <label>Visibility</label>
+      <div class="seg vis-seg">
+        <button data-vis="public" type="button">Public</button>
+        <button data-vis="private" class="active" type="button">Private</button>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label for="maxPlayersSelect">Max players</label>
+        <select id="maxPlayersSelect">
+          <option value="2">2 players</option>
+          <option value="3">3 players</option>
+          <option value="4">4 players</option>
+          <option value="5">5 players</option>
+          <option value="6">6 players</option>
+          <option value="7">7 players</option>
+          <option value="8" selected>8 players</option>
+        </select>
+      </div>
+      <button class="btn btn-good btn-full" id="btnSettingsConfirm" type="button">Create Lobby</button>
     </div>
   </div>
 

@@ -90,6 +90,7 @@ function handleLobbySettings() {
   if (DIFFS[s.diff]) state.diff = s.diff;
   if (s.round) state.round = s.round;
   if (s.visibility === "public" || s.visibility === "private") state.lobbyVisibility = s.visibility;
+  if (s.maxPlayers) state.maxPlayers = s.maxPlayers;
   if (s.mode === "relay" || s.mode === "classic") state.lobbySettingsMode = s.mode;
   $("roundInput").value = state.round;
   syncDiffUI();
@@ -103,7 +104,8 @@ async function joinLobbyUI(role, opts = {}) {
     onSettings: handleLobbySettings,
     host: !!opts.host,
     visibility: opts.visibility || "private",
-    mode: opts.mode || state.lobbySettingsMode || "classic"
+    mode: opts.mode || state.lobbySettingsMode || "classic",
+    maxPlayers: opts.maxPlayers || state.maxPlayers || 8
   });
   updateLobbyUI();
   return ok;
@@ -133,7 +135,7 @@ document.addEventListener("click", async (e) => {
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
   const joined = await joinLobbyUI("");
-  if (!joined) $("lobbyMsg").textContent = "Lobby is full (8 players).";
+  if (!joined) $("lobbyMsg").textContent = "Lobby is full.";
 });
 document.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-mode]");
@@ -182,14 +184,55 @@ $("nameInput").addEventListener("change", () => {
     setLobbySettings({ hostName: displayNameFor(state.fbRole) }).then(() => syncPublicLobby());
   }
 });
-$("btnCreateLobby").addEventListener("click", async () => {
-  await fbReadyWithTimeout(4000);
-  const code = await generateUniqueCode();
-  state.room = code;
-  $("roomInput").value = code;
-  $("lobbyMsg").textContent = "";
-  await joinLobbyUI("", { host: true, visibility: state.lobbyVisibility });
-  updateLobbyUI();
+let settingsPopupContext = "create";
+function openSettingsPopup(context) {
+  settingsPopupContext = context;
+  $("settingsTitle").textContent = context === "create" ? "Create Lobby" : "Lobby Settings";
+  $("btnSettingsConfirm").textContent = context === "create" ? "Create Lobby" : "Save";
+  $("settingsEditOnly").classList.toggle("hide", context !== "edit");
+  if (context === "edit") {
+    $("roundInput").value = state.round;
+    $("maxPlayersSelect").value = String(state.maxPlayers || 8);
+  }
+  syncModeUI();
+  syncVisibilityUI();
+  $("settingsModal").classList.remove("hide");
+  document.documentElement.style.overflow = "hidden";
+}
+function closeSettingsPopup() {
+  $("settingsModal").classList.add("hide");
+  document.documentElement.style.overflow = "";
+}
+$("btnCreateLobby").addEventListener("click", () => openSettingsPopup("create"));
+$("btnLobbySettings").addEventListener("click", () => openSettingsPopup("edit"));
+$("btnSettingsClose").addEventListener("click", closeSettingsPopup);
+$("settingsModal").addEventListener("click", (e) => {
+  if (e.target === $("settingsModal")) closeSettingsPopup();
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !$("settingsModal").classList.contains("hide")) closeSettingsPopup();
+});
+$("btnSettingsConfirm").addEventListener("click", async () => {
+  const maxPlayers = parseInt($("maxPlayersSelect").value, 10) || 8;
+  state.maxPlayers = maxPlayers;
+  if (settingsPopupContext === "create") {
+    closeSettingsPopup();
+    await fbReadyWithTimeout(4000);
+    const code = await generateUniqueCode();
+    state.room = code;
+    $("roomInput").value = code;
+    $("lobbyMsg").textContent = "";
+    await joinLobbyUI("", { host: true, visibility: state.lobbyVisibility, mode: state.lobbySettingsMode, maxPlayers });
+    updateLobbyUI();
+  } else {
+    state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
+    $("roundInput").value = state.round;
+    closeSettingsPopup();
+    if (state.inLobby && state.isHost) {
+      await setLobbySettings({ diff: state.diff, round: state.round, visibility: state.lobbyVisibility, mode: state.lobbySettingsMode, maxPlayers });
+    }
+    updateLobbyUI();
+  }
 });
 $("btnJoinLobby").addEventListener("click", async () => {
   const code = sanitizeRoomCode($("roomInput").value);
@@ -201,7 +244,7 @@ $("btnJoinLobby").addEventListener("click", async () => {
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
   const joined = await joinLobbyUI("");
-  if (!joined) $("lobbyMsg").textContent = "Lobby is full (8 players).";
+  if (!joined) $("lobbyMsg").textContent = "Lobby is full.";
   updateLobbyUI();
 });
 $("btnLeaveLobby").addEventListener("click", async () => {

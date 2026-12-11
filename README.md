@@ -76,9 +76,12 @@ enters that code and taps **Join**. Presence lives at `lobbies/<CODE>/<clientId>
 (`onDisconnect`), and is shown as a live player list in the lobby and on
 the waiting screen, so both players can confirm they're connected to the
 same lobby before a round starts. The player who created the lobby is
-its host: only the host sees/edits game settings (difficulty and start
-round) in the lobby, and those sync live to the other player via
-`lobbySettings/<CODE>` (non-hosts see them read-only). The host also
+its host: creating a lobby opens a settings popup (visibility,
+mode, max players), and the host can reopen it anytime with the
+Settings button to change difficulty/start round/visibility/mode/
+max players; those sync live to the other players via
+`lobbySettings/<CODE>` (non-hosts see them read-only, and joining
+is rejected once the max player count is reached). The host also
 chooses whether the lobby is **public** (listed under Public Lobbies
 for anyone to join, via the separate `publicLobbies/<CODE>` directory)
 or **private** (joinable only with its code, never listed). Once a

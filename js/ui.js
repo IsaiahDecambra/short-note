@@ -128,10 +128,10 @@ export function updateRoleUI() {
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);
   $("lobbyIn").classList.toggle("hide", !state.inLobby);
-  $("hostSettings").classList.toggle("hide", !(state.inLobby && state.isHost));
+  $("btnLobbySettings").classList.toggle("hide", !(state.inLobby && state.isHost));
   $("settingsReadonly").classList.toggle("hide", !state.inLobby || state.isHost);
   const relayMode = state.lobbySettings?.mode === "relay";
-  $("settingsReadonlyText").textContent = `${relayMode ? "Relay" : "Classic"} · ${DIFFS[state.diff]?.label || state.diff} · Round ${state.round}`;
+  $("settingsReadonlyText").textContent = `${relayMode ? "Relay" : "Classic"} · ${DIFFS[state.diff]?.label || state.diff} · Round ${state.round} · Max ${state.maxPlayers || 8}`;
   $("lobbyRoles").classList.toggle("hide", !state.inLobby || relayMode);
   $("btnRelayStart").classList.toggle("hide", !(state.inLobby && relayMode && state.isHost));
   syncVisibilityUI();

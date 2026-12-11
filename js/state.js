@@ -32,6 +32,7 @@ export const state = {
   lastFinishedRound: null,
   startingLooker: false,
   lobbySettingsMode: "classic",
+  maxPlayers: 8,
   relayActive: false,
   relay: null,
   relayUnsub: null,

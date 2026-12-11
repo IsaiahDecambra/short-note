@@ -75,6 +75,9 @@
         "mode": {
           ".validate": "newData.val() === 'classic' || newData.val() === 'relay'"
         },
+        "maxPlayers": {
+          ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 8"
+        },
         "hostName": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
         },

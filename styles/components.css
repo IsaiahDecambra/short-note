@@ -80,7 +80,7 @@ label {
   margin-bottom: 6px;
   letter-spacing: 0.4px;
 }
-input[type="text"], input[type="number"] {
+input[type="text"], input[type="number"], select {
   width: 100%;
   background: #ffffff;
   border: 1px solid #b9b9b2;
