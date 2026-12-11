@@ -25,19 +25,9 @@ const firebaseConfig = {
 let fbDb = null;
 let fbApi = null; // firebase/database module, loaded lazily
 let fbInitPromise = null;
-let fbInitState = "idle"; // idle | loading | ready | failed
-
-export function getFbInitPromise() {
-  return fbInitPromise;
-}
-
-export function getFbInitState() {
-  return fbInitState;
-}
 
 export function initFirebase() {
   if (fbInitPromise) return fbInitPromise;
-  fbInitState = "loading";
   fbInitPromise = (async () => {
     try {
       const appMod = await import(`https://www.gstatic.com/firebasejs/${FB_VERSION}/firebase-app.js`);
@@ -46,11 +36,9 @@ export function initFirebase() {
       fbDb = dbMod.getDatabase(app);
       fbApi = dbMod;
       state.fbReady = true;
-      fbInitState = "ready";
       console.info("[firebase] connected to", firebaseConfig.projectId);
     } catch (err) {
       state.fbReady = false;
-      fbInitState = "failed";
       console.warn("[firebase] unavailable, using fallbacks:", err);
     }
   })();

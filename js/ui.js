@@ -2,7 +2,6 @@ import { state } from "./state.js";
 import { $, escapeHtml, storageGet, typedName, stopTimer } from "./util.js";
 import { DIFFS } from "./constants.js";
 import { sanitizeRoomCode } from "./rooms.js";
-import { getFbInitState } from "./firebase-client.js";
 
 let helpOnOpen = null;
 let helpOnClose = null;
@@ -10,19 +9,6 @@ let helpOnClose = null;
 export function setHelpPauseHandlers(onOpen, onClose) {
   helpOnOpen = onOpen;
   helpOnClose = onClose;
-}
-
-export function setFbStatus(text, kind) {
-  const el = $("fbStatus");
-  if (!el) return;
-  el.textContent = `Firebase: ${text}`;
-  el.className = "fb-status " + (kind || "wait");
-}
-
-export function refreshFbStatus() {
-  if (state.fbReady) setFbStatus("connected (Realtime Database)", "ok");
-  else if (getFbInitState() === "loading") setFbStatus("connecting…", "wait");
-  else setFbStatus("unavailable — Share Link / manual fallback still works", "bad");
 }
 
 export function syncDiffUI() {
@@ -95,7 +81,6 @@ export function showScreen(screenId) {
   state.currentScreen = screenId;
   ["scrHome", "scrMulti", "scrLookReady", "scrLook", "scrWrite", "scrPass", "scrWaiting", "scrHandoff", "scrPick"]
     .forEach((id) => $(id).classList.toggle("hide", id !== screenId));
-  if (screenId === "scrMulti") refreshFbStatus();
 
   const onHome = screenId === "scrHome";
   $("topBar").classList.toggle("hide", onHome);

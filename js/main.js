@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, storageGet, storageSet, typedName } from "./util.js";
-import { refreshFbStatus, syncDiffUI, showHandoffResult, renderPlayerLists, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
+import { syncDiffUI, showHandoffResult, renderPlayerLists, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
 import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
 import { buildBoard } from "./board.js";
@@ -378,5 +378,4 @@ fbInitPromise.then(() => {
 getClientId();
 const savedBootName = storageGet("shortnote.name");
 if (savedBootName) $("nameInput").value = savedBootName;
-refreshFbStatus();
 checkShareLink();
