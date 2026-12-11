@@ -9,6 +9,7 @@ import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "
 import { openWritePhase, updateCharCount, lockNote } from "./note.js";
 import { openPickPhase } from "./pick.js";
 import { ensureRelaySubscription, stopRelay, startRelayRound, submitRelayNote, enterRelayWriteEarly } from "./party.js";
+import { initTutorial } from "./tutorial.js";
 function maybeEnterPickPhase() {
   if (state.fbRole !== "picker") return false;
   const v = state.lastRoomVal;
@@ -379,6 +380,7 @@ fbInitPromise.then(() => {
     joinLobbyUI(state.fbRole || "");
   }
 });
+initTutorial();
 getClientId();
 const savedBootName = storageGet("shortnote.name");
 if (savedBootName) $("nameInput").value = savedBootName;

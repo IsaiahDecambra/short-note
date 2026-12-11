@@ -39,6 +39,7 @@ Each file has a single purpose; `js/main.js` wires them together.
 | `js/note.js` | Write-note phase |
 | `js/pick.js` | Picker phase, picks, scoring |
 | `js/party.js` | Relay mode (3–8 players): shared board, private notes, turn picks, personal levels/scores |
+| `js/tutorial.js` | Guided step-by-step tutorial (static example grid/answers) from the main menu |
 | `js/main.js` | Entry point: event wiring, boot, room-snapshot routing |
 
 ## Firebase setup (Realtime Database)

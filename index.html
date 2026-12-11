@@ -40,7 +40,7 @@
           <strong>Multiplayer</strong>
         </button>
       </div>
-      <button class="btn btn-ghost btn-full btn-help" type="button" style="margin-top:12px;">How to Play</button>
+      <button class="btn btn-ghost btn-full" id="btnTutorial" type="button" style="margin-top:12px;">Tutorial</button>
     </section>
 
     <section id="scrMulti" class="card hide">
@@ -251,6 +251,25 @@
         <li><strong>Relay mode (3–8 players):</strong> everyone memorizes the same grid, writes their own private note, then picks one tile each in turn — every pick flips live for the group. Your score and level are personal: level up by finding targets to get less look time and fewer characters.</li>
         <li>Both players need to be in the lobby and ready before a round can start — the game waits for your partner rather than letting either of you play on alone.</li>
       </ul>
+    </div>
+  </div>
+
+  <div id="tutorialModal" class="help-overlay hide" role="dialog" aria-modal="true" aria-labelledby="tutTitle">
+    <div class="help-box">
+      <div class="help-head">
+        <h2 id="tutTitle" style="margin:0;">Tutorial</h2>
+        <button class="btn btn-ghost" id="btnCloseTutorial" type="button" style="padding:7px 12px; font-size:0.85rem;">Close</button>
+      </div>
+      <p id="tutProgress" style="margin:0 0 8px; font-size:0.82rem; font-weight:700;"></p>
+      <p id="tutText"></p>
+      <div class="targets" id="tutTargets"></div>
+      <div class="grid" id="tutGrid"></div>
+      <div id="tutChoices"></div>
+      <p id="tutFeedback" class="fb-status" style="margin-top:10px;"></p>
+      <div class="row" style="margin-top:14px; margin-bottom:0;">
+        <button class="btn btn-ghost hide" id="btnTutBack" type="button" style="flex:1;">Back</button>
+        <button class="btn btn-good" id="btnTutNext" type="button" style="flex:1;">Next</button>
+      </div>
     </div>
   </div>
 

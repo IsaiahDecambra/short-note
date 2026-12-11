@@ -29,3 +29,4 @@
 .help-box p { color: var(--text); margin-bottom: 8px; }
 .help-box ul { margin: 0; padding-left: 20px; }
 .help-box li { margin-bottom: 6px; line-height: 1.45; font-size: 0.95rem; }
+.tut-choice { width: 100%; margin-bottom: 8px; text-align: left; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
