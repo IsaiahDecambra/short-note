@@ -13,6 +13,8 @@ function maybeEnterPickPhase() {
   if (state.fbRole !== "picker") return false;
   const v = state.lastRoomVal;
   if (!v || v.status !== "picking" || !v.note) return false;
+  if (state.lastFinishedRound === v.round) return false;
+  if (state.lobbySettings?.round && v.round < state.lobbySettings.round) return false;
   const lookerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "looker" && isFreshPlayer(p));
   if (!lookerPresent) return false;
   if (state.currentScreen === "scrPick" && state.note === String(v.note) && state.picks.length < 3) return true;
@@ -223,7 +225,11 @@ async function startAsLooker() {
   fbUnsubscribe();
   state.fbRole = "looker";
   await joinLobbyUI("looker");
-  const pickerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "picker" && isFreshPlayer(p));
+  let pickerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "picker" && isFreshPlayer(p));
+  for (let attempt = 0; attempt < 3 && !pickerPresent; attempt++) {
+    await new Promise((r) => setTimeout(r, 700));
+    pickerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "picker" && isFreshPlayer(p));
+  }
   if (!pickerPresent) {
     $("lobbyMsg").textContent = "Waiting for the other player…";
     state.startingLooker = false;

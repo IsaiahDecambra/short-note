@@ -44,6 +44,7 @@ export function finishRound(publish = true) {
   return hits;
 }
 export function handlePick(idx) {
+  if (state.mode === "multi" && state.lastFinishedRound === state.round) return;
   if (state.mode === "multi" && state.inLobby) {
     const lookerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "looker" && isFreshPlayer(p));
     if (!lookerPresent) return;
