@@ -417,6 +417,7 @@ export async function leaveLobby() {
   state.chatMessages = {};
   state.lobbySettings = null;
   state.isHost = false;
+  state.classicRoundActive = false;
   state.fbRole = null;
 }
 export function randomRoomCode() {

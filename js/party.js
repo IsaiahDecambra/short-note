@@ -277,7 +277,7 @@ export async function submitRelayNote() {
 }
 
 function showRelayWaiting() {
-  $("waitingDesc").textContent = "Waiting for everyone to write…";
+  $("waitingDesc").textContent = state.relay?.phase === "pick" ? "Waiting for your turn…" : "Waiting for everyone to write…";
   showScreen("scrWaiting");
   renderRelayWaitingStatus();
 }

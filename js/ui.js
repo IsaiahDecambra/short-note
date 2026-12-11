@@ -10,9 +10,13 @@ export function setHelpPauseHandlers(onOpen, onClose) {
 }
 export function syncModeUI() {
   const mode = (state.inLobby && state.lobbySettings?.mode) || state.lobbySettingsMode || "classic";
-  document.querySelectorAll(".mode-seg button[data-mode]").forEach((b) =>
-    b.classList.toggle("active", b.dataset.mode === mode)
-  );
+  const classicRoundActive = state.classicRoundActive || (state.lastRoomVal && (state.lastRoomVal.status === "waiting" || state.lastRoomVal.status === "picking"));
+  const relayRoundActive = state.relayActive && state.relay && state.relay.phase !== "reveal";
+  const modeLocked = !!(classicRoundActive || relayRoundActive);
+  document.querySelectorAll(".mode-seg button[data-mode]").forEach((b) => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+    b.disabled = modeLocked;
+  });
   $("maxPlayersWrap")?.classList.toggle("hide", mode !== "relay");
 }
 

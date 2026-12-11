@@ -31,6 +31,7 @@ export const state = {
   publicUnsub: null,
   lastFinishedRound: null,
   startingLooker: false,
+  classicRoundActive: false,
   formerLookerAdvanceTimer: null,
   lastClassicStartAt: null,
   lobbySettingsMode: "classic",

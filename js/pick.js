@@ -12,6 +12,7 @@ export function openPickPhase() {
   showScreen("scrPick");
 }
 export function finishRound(publish = true) {
+  state.classicRoundActive = false;
   const hits = state.picks.filter((i) => state.targets.includes(i)).length;
   state.totalScore += hits;
   state.totalPossible += 3;

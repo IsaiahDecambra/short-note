@@ -42,12 +42,14 @@ function onRoomSnapshot(v) {
   }
   state.lastRoomVal = v;
   updateWaitingDiagnostics();
+  syncModeUI();
   const round = Number(v.round) || state.round;
   const diff = DIFFS[v.diff] ? v.diff : state.diff;
   const key = `${round}|${v.status || ""}|${v.note || ""}|${v.hits ?? ""}`;
   if (key === state.fbLastKey) return;
   state.fbLastKey = key;
   if (state.fbRole === "picker") {
+    if (v.status === "waiting" || v.status === "picking") state.classicRoundActive = true;
     state.round = Math.max(state.round || 0, round);
     state.diff = diff;
     syncDiffUI();
@@ -65,6 +67,7 @@ function onRoomSnapshot(v) {
   } else if (state.fbRole === "looker") {
     if (v.status === "done" && v.note) {
       showHandoffResult(v);
+      state.classicRoundActive = false;
       state.lastFinishedRound = round;
       advanceRoundAfterFinish();
       maybeAdvanceFormerLooker();
@@ -328,6 +331,7 @@ async function startAsLooker() {
     });
   }
   state.startingLooker = false;
+  state.classicRoundActive = true;
   openLookReady();
   return true;
 }

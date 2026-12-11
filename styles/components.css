@@ -38,6 +38,7 @@ button:focus-visible, input:focus-visible {
   font-size: 0.85rem;
   cursor: pointer;
 }
+.seg button:disabled { opacity: 0.45; cursor: not-allowed; }
 .seg button.active {
   background: var(--accent);
   color: #fff;
