@@ -18,6 +18,52 @@ export function lobbyPath() {
   return `lobbies/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
 }
 
+// Host-owned game settings for a lobby (difficulty + start round).
+// Only the host writes these; everyone in the lobby subscribes.
+export function lobbySettingsPath() {
+  return `lobbySettings/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
+}
+
+let lobbySettingsCallback = null;
+
+export function unsubscribeLobbySettings() {
+  if (state.lobbySettingsUnsub) {
+    try { state.lobbySettingsUnsub(); } catch { /* already gone */ }
+    state.lobbySettingsUnsub = null;
+  }
+}
+
+export function subscribeLobbySettings(onSettings) {
+  unsubscribeLobbySettings();
+  if (!state.fbReady) return;
+  if (onSettings) lobbySettingsCallback = onSettings;
+  try {
+    state.lobbySettingsUnsub = fbOnValue(lobbySettingsPath(), (snap) => {
+      state.lobbySettings = snap.val() || null;
+      state.isHost = !!state.lobbySettings && state.lobbySettings.hostId === state.clientId;
+      lobbySettingsCallback?.();
+    }, (err) => console.warn("[firebase] lobby settings listener error:", err));
+  } catch (err) {
+    console.warn("[firebase] subscribeLobbySettings failed:", err);
+  }
+}
+
+export async function setLobbySettings(partial) {
+  if (!state.fbReady) await fbReadyWithTimeout(3000);
+  if (!state.fbReady) return false;
+  try {
+    const ok = await withTimeout(
+      fbUpdate(lobbySettingsPath(), { ...partial, hostId: state.clientId, updatedAt: Date.now() }),
+      4000,
+      false
+    );
+    return ok !== false;
+  } catch (err) {
+    console.warn("[firebase] lobby settings update failed:", err);
+    return false;
+  }
+}
+
 export function getClientId() {
   if (state.clientId) return state.clientId;
   let id = storageGet("shortnote.clientId");
@@ -103,7 +149,7 @@ export function unsubscribeLobby() {
   }
 }
 
-export async function joinLobby(role, onPlayers) {
+export async function joinLobby(role, { onPlayers, onSettings, host = false } = {}) {
   const code = sanitizeRoomCode(state.room);
   if (!code) return false;
   state.room = code;
@@ -125,6 +171,11 @@ export async function joinLobby(role, onPlayers) {
       );
       if (ok === false) console.warn("[firebase] presence write not confirmed — check database.rules.json is deployed");
       subscribeLobby(onPlayers);
+      subscribeLobbySettings(onSettings);
+      if (host) {
+        state.isHost = true;
+        await setLobbySettings({ diff: state.diff, round: state.round });
+      }
       startHeartbeat();
     } catch (err) {
       console.warn("[firebase] joinLobby failed:", err);
@@ -150,15 +201,22 @@ export function subscribeLobby(onPlayers) {
 export async function leaveLobby() {
   stopHeartbeat();
   unsubscribeLobby();
+  const wasHost = state.isHost;
+  unsubscribeLobbySettings();
   if (state.fbReady && state.inLobby) {
     try {
       const playerPath = `${lobbyPath()}/${getClientId()}`;
       await withTimeout(fbOnDisconnectCancel(playerPath), 2000, null);
       await withTimeout(fbRemove(playerPath), 3000, null);
+      if (wasHost) {
+        await withTimeout(fbRemove(lobbySettingsPath()), 3000, null);
+      }
     } catch { /* already gone */ }
   }
   state.inLobby = false;
   state.lobbyPlayers = {};
+  state.lobbySettings = null;
+  state.isHost = false;
   state.fbRole = null;
 }
 

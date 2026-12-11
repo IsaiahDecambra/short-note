@@ -74,7 +74,10 @@ enters that code and taps **Join**, or opens the invite link
 `{name, role, updatedAt}`, is removed automatically when a tab closes
 (`onDisconnect`), and is shown as a live player list in the lobby and on
 the waiting screen, so both players can confirm they're connected to the
-same lobby before a round starts.
+same lobby before a round starts. The player who created the lobby is
+its host: only the host sees/edits game settings (difficulty and start
+round) in the lobby, and those sync live to the other player via
+`lobbySettings/<CODE>` (non-hosts see them read-only).
 
 ## How multiplayer syncs
 

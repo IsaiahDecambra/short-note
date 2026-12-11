@@ -2,7 +2,7 @@ import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, storageGet, storageSet, typedName } from "./util.js";
 import { syncDiffUI, showHandoffResult, renderPlayerLists, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
-import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode } from "./rooms.js";
+import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
 import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
@@ -76,19 +76,41 @@ function handleLobbyPlayers() {
   renderPlayerLists();
 }
 
-async function joinLobbyUI(role) {
-  const ok = await joinLobby(role, handleLobbyPlayers);
+function handleLobbySettings() {
+  const s = state.lobbySettings;
+  if (!s) return;
+  if (DIFFS[s.diff]) state.diff = s.diff;
+  if (s.round) state.round = s.round;
+  $("roundInput").value = state.round;
+  syncDiffUI();
+  updateLobbyUI();
+}
+
+async function joinLobbyUI(role, opts = {}) {
+  const ok = await joinLobby(role, {
+    onPlayers: handleLobbyPlayers,
+    onSettings: handleLobbySettings,
+    host: !!opts.host
+  });
   updateLobbyUI();
   return ok;
 }
 
-$("diffSeg").addEventListener("click", (e) => {
+// Difficulty buttons exist on the home screen (pass-and-play) and in the
+// lobby host-settings panel; both groups stay in sync. In a lobby only
+// the host's change is published as the shared setting.
+document.addEventListener("click", (e) => {
   const btn = e.target.closest("button[data-diff]");
   if (!btn) return;
   state.diff = btn.dataset.diff;
-  $("diffSeg").querySelectorAll("button").forEach((b) =>
-    b.classList.toggle("active", b.dataset.diff === state.diff)
-  );
+  syncDiffUI();
+  if (state.inLobby && state.isHost) setLobbySettings({ diff: state.diff });
+});
+
+$("roundInput").addEventListener("change", () => {
+  state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
+  $("roundInput").value = state.round;
+  if (state.inLobby && state.isHost) setLobbySettings({ round: state.round });
 });
 
 $("btnPassPlay").addEventListener("click", () => {
@@ -125,7 +147,7 @@ $("btnCreateLobby").addEventListener("click", async () => {
   state.room = code;
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
-  await joinLobbyUI("");
+  await joinLobbyUI("", { host: true });
   updateLobbyUI();
 });
 
@@ -167,7 +189,13 @@ $("btnMultiLooker").addEventListener("click", async () => {
   state.mode = "multi";
   state.room = sanitizeRoomCode($("roomInput").value) || (await generateUniqueCode());
   $("roomInput").value = state.room;
-  state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
+  if (state.isHost) {
+    state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
+    setLobbySettings({ round: state.round });
+  } else if (state.lobbySettings?.round) {
+    state.round = state.lobbySettings.round;
+    $("roundInput").value = state.round;
+  }
   fbUnsubscribe();
   state.fbRole = "looker";
   state.joinedViaLink = false;
@@ -271,8 +299,14 @@ $("btnHandoffNext").addEventListener("click", () => {
   state.fbRole = null;
   if (state.inLobby) joinLobbyUI("");
   state.lastRoomVal = null;
-  state.round += 1;
-  $("roundInput").value = state.round;
+  if (state.isHost) {
+    state.round += 1;
+    $("roundInput").value = state.round;
+    setLobbySettings({ round: state.round });
+  } else if (state.lobbySettings?.round) {
+    state.round = state.lobbySettings.round;
+    $("roundInput").value = state.round;
+  }
   showScreen("scrMulti");
 });
 
@@ -282,10 +316,16 @@ $("btnNextRound").addEventListener("click", () => {
   state.joinedViaLink = false;
   if (state.inLobby) joinLobbyUI("");
   state.lastRoomVal = null;
-  state.round += 1;
   if (state.mode === "pass") {
+    state.round += 1;
     openLookReady();
   } else {
+    if (state.isHost) {
+      state.round += 1;
+      setLobbySettings({ round: state.round });
+    } else if (state.lobbySettings?.round) {
+      state.round = state.lobbySettings.round;
+    }
     $("roundInput").value = state.round;
     showScreen("scrMulti");
   }
@@ -371,7 +411,7 @@ fbInitPromise.then(() => {
     subscribeRoom(subscribeOpts);
   }
   // If we joined a lobby before Firebase finished loading, (re)join presence.
-  if (state.fbReady && state.inLobby && !state.lobbyUnsub) {
+  if (state.fbReady && state.inLobby && (!state.lobbyUnsub || !state.lobbySettingsUnsub)) {
     joinLobbyUI(state.fbRole || "");
   }
 });

@@ -52,6 +52,28 @@
         }
       }
     },
+    "lobbySettings": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['diff', 'round', 'hostId', 'updatedAt'])",
+        "diff": {
+          ".validate": "newData.val() === 'easy' || newData.val() === 'normal' || newData.val() === 'hard'"
+        },
+        "round": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50"
+        },
+        "hostId": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     ".read": false,
     ".write": false
   }

@@ -26,6 +26,9 @@ export const state = {
   inLobby: false,
   lobbyUnsub: null,
   lobbyPlayers: {},
+  isHost: false,
+  lobbySettings: null,
+  lobbySettingsUnsub: null,
   heartbeatId: null,
   lastRoomVal: null,
   waitTimerId: null

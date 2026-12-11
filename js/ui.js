@@ -12,7 +12,7 @@ export function setHelpPauseHandlers(onOpen, onClose) {
 }
 
 export function syncDiffUI() {
-  $("diffSeg").querySelectorAll("button").forEach((b) =>
+  document.querySelectorAll(".diff-seg button[data-diff]").forEach((b) =>
     b.classList.toggle("active", b.dataset.diff === state.diff)
   );
 }
@@ -60,6 +60,10 @@ export function updateWaitingDiagnostics() {
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);
   $("lobbyIn").classList.toggle("hide", !state.inLobby);
+  $("hostSettings").classList.toggle("hide", !(state.inLobby && state.isHost));
+  $("settingsReadonly").classList.toggle("hide", !state.inLobby || state.isHost);
+  $("settingsReadonlyText").textContent = `${DIFFS[state.diff]?.label || state.diff} · Round ${state.round}`;
+  $("lobbyRoles").classList.toggle("hide", !state.inLobby);
   $("lobbyCode").textContent = sanitizeRoomCode(state.room) || "—";
   const saved = storageGet("shortnote.name");
   if (saved && !typedName()) $("nameInput").value = saved;
