@@ -52,8 +52,8 @@ export function lockNote(subscribeFn) {
     }).then((ok) => {
       if (state.currentScreen !== "scrHandoff") return;
       if (ok) {
-        msg.textContent = "Note sent! Player 2 will see it automatically. This screen shows their result when they're done.";
-        msg.className = "fb-status ok";
+        msg.textContent = "";
+        msg.classList.add("hide");
       } else {
         msg.textContent = "Couldn't confirm delivery via Firebase — use Copy Share Link or read the note out loud.";
         msg.className = "fb-status bad";
