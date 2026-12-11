@@ -59,7 +59,7 @@ export async function syncPublicLobby() {
   if (!state.fbReady || !state.isHost) return;
   try {
     if (state.lobbySettings?.visibility === "public") {
-      await withTimeout(
+      const res = await withTimeout(
         fbSet(publicLobbyPath(), {
           hostName: state.lobbySettings.hostName || state.myName || "Player",
           diff: state.diff,
@@ -69,10 +69,30 @@ export async function syncPublicLobby() {
         4000,
         null
       );
+      if (res !== null) fbOnDisconnectRemove(publicLobbyPath()).catch(() => {});
     } else {
       await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
     }
   } catch {  }
+}
+let lastPublicGcAt = 0;
+async function garbageCollectPublicLobbies() {
+  const now = Date.now();
+  if (now - lastPublicGcAt < 10000) return;
+  lastPublicGcAt = now;
+  const myCode = sanitizeRoomCode(state.room);
+  for (const [code, entry] of Object.entries(state.publicLobbies || {})) {
+    if (code === myCode) continue;
+    if (entry?.updatedAt && now - entry.updatedAt < 60000) continue;
+    try {
+      const snap = await withTimeout(fbGetSnapshot(`lobbies/${code}`), 3000, null);
+      const playersHere = snap?.exists() ? snap.val() : {};
+      const freshCount = Object.values(playersHere || {}).filter((p) => isFreshPlayer(p)).length;
+      if (freshCount > 0) continue;
+      await withTimeout(fbRemove(`publicLobbies/${code}`), 3000, null);
+      await withTimeout(fbRemove(`lobbySettings/${code}`), 3000, null);
+    } catch {  }
+  }
 }
 export function subscribePublicLobbies(onChange) {
   if (state.publicUnsub) {
@@ -84,6 +104,7 @@ export function subscribePublicLobbies(onChange) {
     state.publicUnsub = fbOnValue("publicLobbies", (snap) => {
       state.publicLobbies = snap.val() || {};
       onChange?.();
+      garbageCollectPublicLobbies();
     }, (err) => console.warn("[firebase] public lobbies listener error:", err));
   } catch (err) {
     console.warn("[firebase] subscribePublicLobbies failed:", err);
@@ -279,7 +300,22 @@ export function pickSuccessor(excludeId = null) {
 export async function maybeTakeOverHost() {
   if (!state.inLobby || !state.fbReady || !state.clientId) return;
   const s = state.lobbySettings;
-  if (!s?.hostId || s.hostId === state.clientId) return;
+  if (!s?.hostId) {
+    if (s) return;
+    const successor = pickSuccessor();
+    if (successor && successor[0] === state.clientId) {
+      state.isHost = true;
+      await setLobbySettings({
+        diff: state.diff,
+        round: state.round,
+        visibility: state.lobbyVisibility || "private",
+        hostName: state.myName || "Player",
+        mode: state.lobbySettingsMode || "classic"
+      });
+    }
+    return;
+  }
+  if (s.hostId === state.clientId) return;
   const hostEntry = state.lobbyPlayers?.[s.hostId];
   if (hostEntry && isFreshPlayer(hostEntry)) return;
   const successor = pickSuccessor();
