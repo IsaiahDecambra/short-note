@@ -97,6 +97,45 @@ export function updatePills() {
   $("pillRoom").classList.toggle("hide", !(state.mode === "multi" && state.inLobby && sanitizeRoomCode(state.room)));
 }
 
+// Role buttons: a role taken by anyone is hidden for everyone else, and
+// once you hold a role only yours remains (changing means a consensual
+// swap). The swap button/banner reflect any pending request.
+export function updateRoleUI() {
+  const players = Object.entries(state.lobbyPlayers || {});
+  const mine = players.find(([id]) => id === state.clientId);
+  const myRole = (mine && mine[1]?.role) || (state.inLobby ? state.fbRole : null) || "";
+  const takenByOther = (role) => players.some(([id, p]) => id !== state.clientId && p?.role === role);
+
+  $("btnMultiLooker").classList.toggle("hide", myRole === "picker" || takenByOther("looker"));
+  $("btnMultiPicker").classList.toggle("hide", myRole === "looker" || takenByOther("picker"));
+
+  const counterpart = players.find(([id, p]) =>
+    id !== state.clientId && ((myRole === "looker" && p?.role === "picker") || (myRole === "picker" && p?.role === "looker")));
+  state.swapTargetId = counterpart ? counterpart[0] : null;
+
+  const rs = state.roleSwap;
+  const swapPending = !!rs;
+  $("btnSwapRequest").classList.toggle("hide", !(state.inLobby && myRole && counterpart) || swapPending);
+
+  const banner = $("swapBanner");
+  if (rs && rs.toId === state.clientId) {
+    $("swapText").textContent = `${rs.fromName || "Another player"} wants to swap roles`;
+    $("btnSwapAccept").classList.remove("hide");
+    $("btnSwapDecline").classList.remove("hide");
+    $("btnSwapCancel").classList.add("hide");
+    banner.classList.remove("hide");
+  } else if (rs && rs.fromId === state.clientId) {
+    const target = players.find(([id]) => id === rs.toId);
+    $("swapText").textContent = `Swap requested — waiting for ${target?.[1]?.name || "the other player"}…`;
+    $("btnSwapAccept").classList.add("hide");
+    $("btnSwapDecline").classList.add("hide");
+    $("btnSwapCancel").classList.remove("hide");
+    banner.classList.remove("hide");
+  } else {
+    banner.classList.add("hide");
+  }
+}
+
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);
   $("lobbyIn").classList.toggle("hide", !state.inLobby);
@@ -110,6 +149,7 @@ export function updateLobbyUI() {
   if (saved && !typedName()) $("nameInput").value = saved;
   renderPlayerLists();
   updatePills();
+  updateRoleUI();
 }
 
 export function showScreen(screenId) {

@@ -80,7 +80,10 @@ round) in the lobby, and those sync live to the other player via
 `lobbySettings/<CODE>` (non-hosts see them read-only). The host also
 chooses whether the lobby is **public** (listed under Public Lobbies
 for anyone to join, via the separate `publicLobbies/<CODE>` directory)
-or **private** (joinable only with its code, never listed).
+or **private** (joinable only with its code, never listed). Once a
+player takes Looker or Picker that role button hides for everyone;
+roles can only change via a consensual swap request
+(`roleSwaps/<CODE>`) that the other player accepts.
 
 ## How multiplayer syncs
 

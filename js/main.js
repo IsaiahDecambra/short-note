@@ -1,8 +1,8 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, storageGet, storageSet, typedName } from "./util.js";
-import { syncDiffUI, syncVisibilityUI, renderPublicLobbies, showHandoffResult, renderPlayerLists, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
-import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby } from "./rooms.js";
+import { syncDiffUI, syncVisibilityUI, renderPublicLobbies, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, updateRoleUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
+import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, requestRoleSwap, acceptRoleSwap, clearRoleSwap } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
 import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
@@ -73,7 +73,11 @@ const subscribeOpts = {
 };
 
 function handleLobbyPlayers() {
-  renderPlayerLists();
+  updateLobbyUI();
+}
+
+function handleRoleSwap() {
+  updateLobbyUI();
 }
 
 function handleLobbySettings() {
@@ -91,6 +95,7 @@ async function joinLobbyUI(role, opts = {}) {
   const ok = await joinLobby(role, {
     onPlayers: handleLobbyPlayers,
     onSettings: handleLobbySettings,
+    onRoleSwap: handleRoleSwap,
     host: !!opts.host,
     visibility: opts.visibility || "private"
   });
@@ -131,6 +136,25 @@ document.addEventListener("click", async (e) => {
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
   await joinLobbyUI("");
+});
+
+$("btnSwapRequest").addEventListener("click", async () => {
+  if (state.swapTargetId) await requestRoleSwap(state.swapTargetId);
+});
+
+$("btnSwapAccept").addEventListener("click", async () => {
+  await acceptRoleSwap();
+  updateLobbyUI();
+});
+
+$("btnSwapDecline").addEventListener("click", async () => {
+  await clearRoleSwap();
+  updateLobbyUI();
+});
+
+$("btnSwapCancel").addEventListener("click", async () => {
+  await clearRoleSwap();
+  updateLobbyUI();
 });
 
 $("roundInput").addEventListener("change", () => {
@@ -280,7 +304,7 @@ $("btnMultiPicker").addEventListener("click", async () => {
 
   $("waitingDesc").textContent = `Connecting to room ${state.room}…`;
   showScreen("scrWaiting");
-  renderPlayerLists();
+  updateLobbyUI();
   const subscribed = await subscribeRoom(subscribeOpts);
   if (!subscribed && state.currentScreen === "scrWaiting") {
     // Firebase unreachable: fall back to typing the note in manually.
