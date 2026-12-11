@@ -36,7 +36,7 @@ Each file has a single purpose; `js/main.js` wires them together.
 | `js/board.js` | Seeded RNG and board generation |
 | `js/ui.js` | Screen navigation, lobby/help rendering |
 | `js/look.js` | Looker ready/look phase and its timer |
-| `js/note.js` | Write-note phase and share links |
+| `js/note.js` | Write-note phase |
 | `js/pick.js` | Picker phase, picks, scoring |
 | `js/party.js` | Relay mode (3–8 players): shared board, private notes, turn picks, personal levels/scores |
 | `js/main.js` | Entry point: event wiring, boot, room-snapshot routing |
@@ -115,6 +115,7 @@ Room codes map to `rooms/<CODE>` in the Realtime Database:
 - When Player 2 finishes picking, the result (`status: "done"`) is
   published and Player 1's handoff screen shows the score live.
 
-If Firebase can't be reached (offline, CDN blocked, rules not deployed),
-the game degrades gracefully: the Share Link and "read the note aloud"
-manual entry still work, and pass-and-play never needs Firebase.
+Rounds are gated on both players being present: a Looker cannot start
+until a Picker is in the lobby, and a Picker cannot enter the pick
+phase until the Looker is present, so neither player can continue a
+round alone. Pass-and-play never needs Firebase.

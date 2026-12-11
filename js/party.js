@@ -101,7 +101,6 @@ export function stopRelay() {
   state.relayScoreRecordedFor = null;
   state.relayLookRound = null;
   state.relayGridBlanked = false;
-  $("btnWaitingManual")?.classList.remove("hide");
   $("btnWaitingBack")?.classList.remove("hide");
 }
 
@@ -134,8 +133,19 @@ function relayTick() {
   } else if (r.phase === "pick") {
     const turnId = (r.turnOrder || [])[r.currentTurnIndex];
     const turnPlayer = state.lobbyPlayers?.[turnId];
-    if (now >= r.phaseEndsAt || !turnPlayer || !isFreshPlayer(turnPlayer)) {
-      advanceRelayPhase();
+    const turnAbsent = !turnPlayer || !isFreshPlayer(turnPlayer);
+    if (turnAbsent && (r.turnOrder || []).length <= 2) {
+      if (state.relayWaitingTurnId !== turnId) {
+        state.relayWaitingTurnId = turnId;
+        fbUpdate(relayPath(), { phaseEndsAt: now + TURN_MS, updatedAt: now }).catch(() => {});
+      }
+    } else {
+      if (state.relayWaitingTurnId === turnId) {
+        state.relayWaitingTurnId = null;
+        fbUpdate(relayPath(), { phaseEndsAt: now + TURN_MS, updatedAt: now }).catch(() => {});
+      } else if (now >= r.phaseEndsAt || turnAbsent) {
+        advanceRelayPhase();
+      }
     }
   } else if (r.phase === "reveal" && now >= r.phaseEndsAt) {
     state.relayAdvancing = true;
@@ -164,6 +174,18 @@ async function advanceRelayPhase() {
   }
 }
 
+function nextTurnIndex(order, current) {
+  if (!order.length) return null;
+  let next = ((current || 0) + 1) % order.length;
+  let guard = 0;
+  while (guard++ < order.length) {
+    const p = state.lobbyPlayers?.[order[next]];
+    if (p && isFreshPlayer(p)) return next;
+    if (order.length <= 2) return null;
+    next = (next + 1) % order.length;
+  }
+  return null;
+}
 async function advanceTurnOrReveal() {
   const r = state.relay;
   if (!r) return;
@@ -175,13 +197,8 @@ async function advanceTurnOrReveal() {
     await fbUpdate(relayPath(), { phase: "reveal", phaseEndsAt: now + REVEAL_MS, updatedAt: now });
     return;
   }
-  let next = ((r.currentTurnIndex || 0) + 1) % order.length;
-  let guard = 0;
-  while (guard++ < order.length) {
-    const p = state.lobbyPlayers?.[order[next]];
-    if (p && isFreshPlayer(p)) break;
-    next = (next + 1) % order.length;
-  }
+  const next = nextTurnIndex(order, r.currentTurnIndex || 0);
+  if (next === null) return;
   await fbUpdate(relayPath(), { currentTurnIndex: next, phaseEndsAt: now + TURN_MS, updatedAt: now });
 }
 
@@ -212,6 +229,8 @@ function enterRelayLook(v) {
   buildBoard();
   state.relayLookRound = v.round;
   state.relayGridBlanked = false;
+  state.relayLastPickedSlot = null;
+  state.relayWaitingTurnId = null;
   const base = DIFFS[v.diff] || DIFFS.normal;
   const phaseStart = v.phaseEndsAt - base.seconds * 1000;
   state.relayLookEndsAt = phaseStart + lookSecondsForLevel(myLevel(), v.diff) * 1000;
@@ -258,7 +277,6 @@ export async function submitRelayNote() {
 
 function showRelayWaiting() {
   $("waitingDesc").textContent = "Waiting for everyone to write…";
-  $("btnWaitingManual")?.classList.add("hide");
   showScreen("scrWaiting");
   renderRelayWaitingStatus();
 }
@@ -285,8 +303,8 @@ function renderRelayPick(v, final) {
   const order = v.turnOrder || [];
   const turnId = order[v.currentTurnIndex];
   const myTurn = !final && v.phase === "pick" && turnId === getClientId();
+  const alreadyPicked = myTurn && state.relayLastPickedSlot === picksArr.length;
   $("pickerNoteWrap").classList.remove("hide");
-  $("manualNoteWrap").classList.add("hide");
   $("pickerNoteText").textContent = state.note || "(no note)";
   if (!final) {
     $("resultBanner").classList.add("hide");
@@ -294,9 +312,11 @@ function renderRelayPick(v, final) {
   }
   $("picksLeft").textContent = final
     ? "Round complete"
-    : myTurn
-      ? "Your turn — pick a tile"
-      : `${nameOf(turnId)}'s turn`;
+    : alreadyPicked
+      ? "Waiting for the other player…"
+      : myTurn
+        ? "Your turn — pick a tile"
+        : `${nameOf(turnId)}'s turn`;
   const tList = $("targetsList");
   tList.innerHTML = "";
   state.targets.forEach((tIdx) => {
@@ -323,7 +343,7 @@ function renderRelayPick(v, final) {
       `;
     } else {
       el.innerHTML = `<div class="tile-hidden-num">${idx + 1}</div>`;
-      if (myTurn) {
+      if (myTurn && !alreadyPicked) {
         el.classList.add("clickable");
         el.addEventListener("click", () => handleRelayPick(idx));
       }
@@ -339,6 +359,7 @@ async function handleRelayPick(idx) {
   const order = r.turnOrder || [];
   if (order[r.currentTurnIndex] !== getClientId()) return;
   const picksArr = picksArray(r);
+  if (state.relayLastPickedSlot === picksArr.length) return;
   if (picksArr.some((p) => p.tile === idx)) return;
   const hit = state.targets.includes(idx);
   const newIndex = picksArr.length;
@@ -353,16 +374,11 @@ async function handleRelayPick(idx) {
     patch.phase = "reveal";
     patch.phaseEndsAt = now + REVEAL_MS;
   } else {
-    let next = (r.currentTurnIndex + 1) % order.length;
-    let guard = 0;
-    while (guard++ < order.length) {
-      const p = state.lobbyPlayers?.[order[next]];
-      if (p && isFreshPlayer(p)) break;
-      next = (next + 1) % order.length;
-    }
-    patch.currentTurnIndex = next;
+    const next = nextTurnIndex(order, r.currentTurnIndex || 0);
+    if (next !== null) patch.currentTurnIndex = next;
     patch.phaseEndsAt = now + TURN_MS;
   }
+  state.relayLastPickedSlot = newIndex;
   try {
     await fbUpdate(relayPath(), patch);
   } catch (err) {
@@ -405,22 +421,22 @@ function recordRelayScore(v, myHits) {
 }
 
 export async function startRelayRound(nextRound) {
-  if (state.relayStarting) return;
+  if (state.relayStarting) return false;
   state.relayStarting = true;
   try {
     if (!state.fbReady) await fbReadyWithTimeout(4000);
-    if (!state.fbReady) return;
+    if (!state.fbReady) return false;
     if (nextRound) {
       const snap = await withTimeout(fbGetSnapshot(relayPath()), 3000, null);
       const cur = snap?.exists() ? snap.val() : null;
-      if (!cur || cur.phase !== "reveal") return;
+      if (!cur || cur.phase !== "reveal") return false;
     }
     const order = freshLobbyEntries()
       .sort(([idA, a], [idB, b]) =>
         ((a?.joinedAt || a?.updatedAt || Infinity) - (b?.joinedAt || b?.updatedAt || Infinity)) ||
         idA.localeCompare(idB))
       .map(([id]) => id);
-    if (!order.length) return;
+    if (order.length < 2) return false;
     const round = nextRound || state.lobbySettings?.round || state.round || 1;
     const diff = state.lobbySettings?.diff || state.diff || "normal";
     const startIndex = (round - 1) % order.length;
@@ -441,6 +457,7 @@ export async function startRelayRound(nextRound) {
     state.round = round;
     state.diff = diff;
     if (state.isHost) await setLobbySettings({ round });
+    return true;
   } catch (err) {
     console.warn("[firebase] start relay round failed:", err);
   } finally {

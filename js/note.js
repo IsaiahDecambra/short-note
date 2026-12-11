@@ -24,7 +24,6 @@ export function lockNote(subscribeFn) {
   } else {
     $("handoffMeta").textContent = `Room ${state.room} · Round ${state.round} (${DIFFS[state.diff].label})`;
     $("handoffNote").textContent = state.note;
-    $("copyMsg").classList.add("hide");
     $("handoffResult").classList.add("hide");
     showScreen("scrHandoff");
     state.fbRole = "looker";
@@ -45,18 +44,9 @@ export function lockNote(subscribeFn) {
         msg.textContent = "";
         msg.classList.add("hide");
       } else {
-        msg.textContent = "Couldn't send your note. Use Copy Share Link or read the note out loud.";
+        msg.textContent = "Couldn't send your note — Player 2 hasn't received it yet.";
         msg.className = "fb-status bad";
       }
     });
   }
-}
-export function buildShareURL() {
-  const params = new URLSearchParams({
-    room: state.room,
-    round: String(state.round),
-    diff: state.diff,
-    note: state.note
-  });
-  return `${window.location.origin}${window.location.pathname}#${params.toString()}`;
 }

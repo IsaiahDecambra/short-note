@@ -1,20 +1,13 @@
 import { state } from "./state.js";
-import { $ } from "./util.js";
+import { $, isFreshPlayer } from "./util.js";
 import { showScreen } from "./ui.js";
 import { fbUpdateRoom, autoSwapRoles, advanceRoundAfterFinish } from "./rooms.js";
-export function openPickPhase(hasNote) {
+export function openPickPhase() {
   $("btnNextRound").textContent = "Next Round (Swap Roles) →";
   $("resultBanner").classList.add("hide");
   $("roundDoneBar").classList.add("hide");
-  if (hasNote) {
-    $("pickerNoteWrap").classList.remove("hide");
-    $("manualNoteWrap").classList.add("hide");
-    $("pickerNoteText").textContent = state.note;
-  } else {
-    $("pickerNoteWrap").classList.add("hide");
-    $("manualNoteWrap").classList.remove("hide");
-    $("manualNoteInput").value = "";
-  }
+  $("pickerNoteWrap").classList.remove("hide");
+  $("pickerNoteText").textContent = state.note;
   renderPickUI();
   showScreen("scrPick");
 }
@@ -51,6 +44,10 @@ export function finishRound(publish = true) {
   return hits;
 }
 export function handlePick(idx) {
+  if (state.mode === "multi" && state.inLobby) {
+    const lookerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "looker" && isFreshPlayer(p));
+    if (!lookerPresent) return;
+  }
   if (state.picks.length >= 3 || state.picks.includes(idx)) return;
   state.picks.push(idx);
   if (state.picks.length === 3) finishRound(true);

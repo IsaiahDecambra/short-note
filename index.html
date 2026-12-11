@@ -168,7 +168,6 @@
         <div id="waitingRoomState" style="margin-top:8px; font-size:0.85rem; color:var(--muted); font-weight:700;"></div>
       </div>
       <div class="row" style="justify-content:center;">
-        <button class="btn btn-ghost" id="btnWaitingManual" type="button">Player 1 read the note aloud — enter it manually</button>
         <button class="btn btn-ghost" id="btnWaitingBack" type="button">Back</button>
       </div>
     </section>
@@ -189,10 +188,8 @@
       </div>
 
       <div class="row">
-        <button class="btn btn-good" id="btnCopyLink" style="flex:1;">Copy Share Link</button>
-        <button class="btn btn-ghost" id="btnHandoffNext">Next Round →</button>
+        <button class="btn btn-good btn-full" id="btnHandoffNext">Next Round →</button>
       </div>
-      <p id="copyMsg" style="font-size:0.85rem; color:var(--good); margin:0;" class="hide">Link copied! Paste it to your friend.</p>
     </section>
 
     <section id="scrPick" class="card hide">
@@ -204,11 +201,6 @@
       <div class="note-box" id="pickerNoteWrap">
         <label style="margin:0;">Player 1's Short Note</label>
         <div class="note-text" id="pickerNoteText"></div>
-      </div>
-
-      <div id="manualNoteWrap" class="hide" style="margin-bottom:12px;">
-        <label for="manualNoteInput">Optional: Type Player 1's Note Here</label>
-        <input id="manualNoteInput" type="text" placeholder="If Player 1 read their note out loud..." />
       </div>
 
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
@@ -255,7 +247,7 @@
         <li>Player 2 taps Picker and makes their 3 picks; Player 1 sees the result.</li>
         <li>Once a player takes Looker or Picker, that button is hidden for everyone else. Roles swap automatically after each round — tap <strong>Next Round</strong> to play in your new role.</li>
         <li><strong>Relay mode (3–8 players):</strong> everyone memorizes the same grid, writes their own private note, then picks one tile each in turn — every pick flips live for the group. Your score and level are personal: level up by finding targets to get less look time and fewer characters.</li>
-        <li>No connection? Use <strong>Copy Share Link</strong>, or Player 1 can read the note out loud and Player 2 types it in.</li>
+        <li>Both players need to be in the lobby and ready before a round can start — the game waits for your partner rather than letting either of you play on alone.</li>
       </ul>
     </div>
   </div>
