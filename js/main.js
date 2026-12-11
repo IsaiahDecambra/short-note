@@ -385,14 +385,26 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("helpModal").classList.contains("hide")) closeHelp();
 });
 
-$("btnHome").addEventListener("click", () => {
+// Menu closes the current session: leave the lobby (transferring host
+// if needed), drop room subscriptions, and reset score/round/code so
+// the player can immediately start a fresh Local Play or Multiplayer game.
+$("btnHome").addEventListener("click", async () => {
   fbUnsubscribe();
   state.fbRole = null;
   state.joinedViaLink = false;
+  state.lastRoomVal = null;
+  await leaveLobby();
+  state.room = "";
+  $("roomInput").value = "";
+  state.round = 1;
+  $("roundInput").value = state.round;
+  state.totalScore = 0;
+  state.totalPossible = 0;
   if (window.location.hash) {
     history.replaceState(null, "", window.location.pathname);
   }
   showScreen("scrHome");
+  updateLobbyUI();
 });
 
 function checkShareLink() {
