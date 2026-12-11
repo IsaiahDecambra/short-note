@@ -24,6 +24,16 @@ function maybeEnterPickPhase() {
   openPickPhase();
   return true;
 }
+function maybeAdvanceFormerLooker() {
+  if (state.currentScreen !== "scrHandoff" || state.fbRole !== "picker") return;
+  const v = state.lastRoomVal;
+  if (!v || v.status !== "done") return;
+  if (state.formerLookerAdvanceTimer) return;
+  state.formerLookerAdvanceTimer = setTimeout(() => {
+    state.formerLookerAdvanceTimer = null;
+    if (state.currentScreen === "scrHandoff" && state.fbRole === "picker") enterPickerWaiting();
+  }, 2500);
+}
 function onRoomSnapshot(v) {
   if (!v || typeof v !== "object") {
     state.lastRoomVal = null;
@@ -57,6 +67,7 @@ function onRoomSnapshot(v) {
       showHandoffResult(v);
       state.lastFinishedRound = round;
       advanceRoundAfterFinish();
+      maybeAdvanceFormerLooker();
     }
   }
 }
@@ -73,6 +84,7 @@ const subscribeOpts = {
 function handleLobbyPlayers() {
   updateLobbyUI();
   maybeEnterPickPhase();
+  maybeAdvanceFormerLooker();
 }
 function handleChat() {
   renderChat();
@@ -410,15 +422,6 @@ $("noteInput").addEventListener("keydown", (e) => {
 });
 $("btnLockNote").addEventListener("click", handleLockNote);
 $("btnStartPick").addEventListener("click", () => openPickPhase(true));
-$("btnHandoffNext").addEventListener("click", async () => {
-  await autoSwapRoles("looker");
-  await advanceRoundAfterFinish();
-  if (state.fbRole === "looker") {
-    await startAsLooker();
-  } else {
-    await enterPickerWaiting();
-  }
-});
 $("btnNextRound").addEventListener("click", async () => {
   if (state.relayActive) {
     const started = await startRelayRound((state.relay?.round || state.round) + 1);
@@ -450,6 +453,10 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && !$("helpModal").classList.contains("hide")) closeHelp();
 });
 $("btnHome").addEventListener("click", async () => {
+  if (state.formerLookerAdvanceTimer) {
+    clearTimeout(state.formerLookerAdvanceTimer);
+    state.formerLookerAdvanceTimer = null;
+  }
   fbUnsubscribe();
   state.fbRole = null;
   state.lastRoomVal = null;
