@@ -46,6 +46,9 @@
           "updatedAt": {
             ".validate": "newData.isNumber()"
           },
+          "joinedAt": {
+            ".validate": "newData.isNumber()"
+          },
           "$other": {
             ".validate": false
           }

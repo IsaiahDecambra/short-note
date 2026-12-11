@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { withTimeout, storageGet, storageSet, typedName } from "./util.js";
+import { withTimeout, storageGet, storageSet, typedName, isFreshPlayer } from "./util.js";
 import { fbReadyWithTimeout, fbGetSnapshot, fbSet, fbUpdate, fbRemove, fbOnValue, fbOnDisconnectRemove, fbOnDisconnectCancel } from "./firebase-client.js";
 
 let lobbyPlayersCallback = null;
@@ -281,8 +281,15 @@ export async function joinLobby(role, { onPlayers, onSettings, onRoleSwap, host 
       const playerPath = `${lobbyPath()}/${state.clientId}`;
       // Remove our presence automatically if this tab closes/crashes.
       fbOnDisconnectRemove(playerPath).catch(() => {});
+      // Preserve original joinedAt across rejoins/role changes so host
+      // succession seniority is stable.
+      let joinedAt = Date.now();
+      try {
+        const existing = await withTimeout(fbGetSnapshot(playerPath), 3000, null);
+        if (existing?.exists()) joinedAt = existing.val()?.joinedAt || joinedAt;
+      } catch { /* new player */ }
       const ok = await withTimeout(
-        fbSet(playerPath, { name: state.myName, role: role || "", updatedAt: Date.now() }),
+        fbSet(playerPath, { name: state.myName, role: role || "", updatedAt: Date.now(), joinedAt }),
         4000,
         false
       );
@@ -295,6 +302,7 @@ export async function joinLobby(role, { onPlayers, onSettings, onRoleSwap, host 
         await setLobbySettings({ diff: state.diff, round: state.round, visibility, hostName: state.myName });
       }
       startHeartbeat();
+      startHostWatchdog();
     } catch (err) {
       console.warn("[firebase] joinLobby failed:", err);
     }
@@ -316,8 +324,52 @@ export function subscribeLobby(onPlayers) {
   }
 }
 
+// ---- Host succession ----------------------------------------------------
+// The host is whoever lobbySettings.hostId names. If that player is
+// gone (presence removed by onDisconnect/explicit leave, or stale past
+// the heartbeat window), the senior-most remaining player (earliest
+// joinedAt, tie-broken by client id) claims hosting. Every client runs
+// the same election, so only the successor acts.
+export function pickSuccessor(excludeId = null) {
+  const candidates = Object.entries(state.lobbyPlayers || {})
+    .filter(([id, p]) => id !== excludeId && isFreshPlayer(p))
+    .sort(([idA, a], [idB, b]) =>
+      ((a?.joinedAt || a?.updatedAt || Infinity) - (b?.joinedAt || b?.updatedAt || Infinity)) ||
+      idA.localeCompare(idB));
+  return candidates[0] || null;
+}
+
+export async function maybeTakeOverHost() {
+  if (!state.inLobby || !state.fbReady || !state.clientId) return;
+  const s = state.lobbySettings;
+  if (!s?.hostId || s.hostId === state.clientId) return;
+  const hostEntry = state.lobbyPlayers?.[s.hostId];
+  if (hostEntry && isFreshPlayer(hostEntry)) return; // host still here
+  const successor = pickSuccessor();
+  if (!successor || successor[0] !== state.clientId) return;
+  console.info("[firebase] host departed — claiming host for this lobby");
+  state.isHost = true;
+  await setLobbySettings({ hostName: state.myName || "Player" });
+}
+
+export function startHostWatchdog() {
+  stopHostWatchdog();
+  state.hostWatchId = setInterval(() => {
+    maybeTakeOverHost();
+    lobbyPlayersCallback?.();
+  }, 5000);
+}
+
+export function stopHostWatchdog() {
+  if (state.hostWatchId) {
+    clearInterval(state.hostWatchId);
+    state.hostWatchId = null;
+  }
+}
+
 export async function leaveLobby() {
   stopHeartbeat();
+  stopHostWatchdog();
   unsubscribeLobby();
   const wasHost = state.isHost;
   unsubscribeLobbySettings();
@@ -329,8 +381,20 @@ export async function leaveLobby() {
       await withTimeout(fbOnDisconnectCancel(playerPath), 2000, null);
       await withTimeout(fbRemove(playerPath), 3000, null);
       if (wasHost) {
-        await withTimeout(fbRemove(lobbySettingsPath()), 3000, null);
-        await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
+        const successor = pickSuccessor(state.clientId);
+        if (successor) {
+          // Hand hosting over before we disappear; settings and any
+          // public listing survive under the new host.
+          await withTimeout(
+            fbUpdate(lobbySettingsPath(), { hostId: successor[0], hostName: successor[1]?.name || "Player", updatedAt: Date.now() }),
+            4000,
+            null
+          );
+        } else {
+          // Nobody left to host: clean up settings + listing.
+          await withTimeout(fbRemove(lobbySettingsPath()), 3000, null);
+          await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
+        }
       }
       if (swapInvolvedMe) {
         await withTimeout(fbRemove(roleSwapPath()), 3000, null);

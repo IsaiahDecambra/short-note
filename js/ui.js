@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { $, escapeHtml, storageGet, typedName, stopTimer } from "./util.js";
+import { $, escapeHtml, storageGet, typedName, stopTimer, isFreshPlayer } from "./util.js";
 import { DIFFS } from "./constants.js";
 import { sanitizeRoomCode } from "./rooms.js";
 
@@ -54,6 +54,7 @@ export function showHandoffResult(v) {
 
 export function renderPlayerLists() {
   const players = Object.entries(state.lobbyPlayers || {})
+    .filter(([, p]) => isFreshPlayer(p))
     .map(([id, p]) => ({ id, name: (p && p.name) || "Player" }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const html = players.length
@@ -70,7 +71,7 @@ export function updateWaitingDiagnostics() {
   const el = $("waitingRoomState");
   if (!el) return;
   const v = state.lastRoomVal;
-  const players = Object.values(state.lobbyPlayers || {});
+  const players = Object.values(state.lobbyPlayers || {}).filter((p) => isFreshPlayer(p));
   const looker = players.find((p) => p && p.role === "looker");
   if (!v || typeof v !== "object") {
     el.textContent = looker
@@ -101,7 +102,7 @@ export function updatePills() {
 // once you hold a role only yours remains (changing means a consensual
 // swap). The swap button/banner reflect any pending request.
 export function updateRoleUI() {
-  const players = Object.entries(state.lobbyPlayers || {});
+  const players = Object.entries(state.lobbyPlayers || {}).filter(([, p]) => isFreshPlayer(p));
   const mine = players.find(([id]) => id === state.clientId);
   const myRole = (mine && mine[1]?.role) || (state.inLobby ? state.fbRole : null) || "";
   const takenByOther = (role) => players.some(([id, p]) => id !== state.clientId && p?.role === role);

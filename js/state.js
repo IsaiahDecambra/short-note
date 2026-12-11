@@ -35,6 +35,7 @@ export const state = {
   roleSwap: null,
   roleSwapUnsub: null,
   swapTargetId: null,
+  hostWatchId: null,
   heartbeatId: null,
   lastRoomVal: null,
   waitTimerId: null
