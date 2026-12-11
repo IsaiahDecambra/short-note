@@ -246,6 +246,12 @@ input[type="text"], input[type="number"], select {
 .fb-status.ok { color: var(--good); }
 .fb-status.wait { color: var(--warn); }
 .fb-status.bad { color: var(--bad); }
+#lobbyChat { position: fixed; right: 14px; bottom: 14px; width: 340px; max-width: calc(100vw - 28px); z-index: 40; margin: 0; padding: 16px; }
+#chatMessages { height: 220px; }
+@media (max-width: 760px) {
+  #lobbyChat { left: 14px; width: auto; }
+  #chatMessages { height: 180px; }
+}
 .public-row {
   display: flex;
   justify-content: space-between;

@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
-import { $, storageGet, storageSet, storageRemove, typedName, isFreshPlayer } from "./util.js";
+import { $, storageGet, storageSet, storageRemove, typedName, isFreshPlayer, censorText } from "./util.js";
 import { syncDiffUI, syncVisibilityUI, syncModeUI, renderPublicLobbies, renderChat, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
 import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, autoSwapRoles, advanceRoundAfterFinish, sendChatMessage } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
@@ -82,7 +82,15 @@ async function handleSendChat() {
   const raw = inp.value.trim();
   if (!raw || !state.inLobby) return;
   inp.value = "";
-  await sendChatMessage(raw);
+  const ok = await sendChatMessage(raw);
+  const err = $("chatError");
+  if (ok) {
+    err.textContent = "";
+    err.classList.add("hide");
+  } else {
+    err.textContent = "Couldn't send message.";
+    err.classList.remove("hide");
+  }
 }
 function handleLobbySettings() {
   const s = state.lobbySettings;
@@ -187,6 +195,7 @@ $("nameInput").addEventListener("input", () => {
   }
 });
 $("nameInput").addEventListener("change", () => {
+  $("nameInput").value = censorText($("nameInput").value);
   if (state.inLobby && state.isHost) {
     setLobbySettings({ hostName: displayNameFor(state.fbRole) }).then(() => syncPublicLobby());
   }

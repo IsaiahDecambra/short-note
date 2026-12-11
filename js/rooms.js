@@ -140,12 +140,12 @@ export async function sendChatMessage(rawText) {
   if (!text || !state.fbReady || !state.inLobby) return false;
   const id = `${Date.now().toString(36)}-${state.clientId.slice(0, 6)}-${Math.random().toString(36).slice(2, 7)}`;
   try {
-    await withTimeout(
+    const res = await withTimeout(
       fbSet(`${chatsPath()}/${id}`, { name: censorText(state.myName || "Player"), text, byId: state.clientId, ts: Date.now() }),
       4000,
       null
     );
-    return true;
+    return res !== null;
   } catch (err) {
     console.warn("[firebase] chat send failed:", err);
     return false;
