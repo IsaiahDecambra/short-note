@@ -18,6 +18,28 @@ Or deploy `index.html` to any static host (e.g. GitHub Pages). The
 `firebase` npm package in `package.json` pins the same SDK version
 (13.5.0) that the page loads from the Firebase CDN — no build step.
 
+## Project structure
+
+Each file has a single purpose; `js/main.js` wires them together.
+
+| File | Purpose |
+|---|---|
+| `index.html` | Page markup/screens only |
+| `styles/base.css` | Theme tokens, reset, layout, cards/top bar |
+| `styles/components.css` | Buttons, inputs, tiles, notes, banners |
+| `styles/help.css` | How-to-Play overlay |
+| `js/constants.js` | Difficulties, colors, shapes |
+| `js/state.js` | Shared mutable game state |
+| `js/util.js` | DOM/storage/timeout helpers |
+| `js/firebase-client.js` | Firebase config, lazy SDK load, raw RTDB primitives |
+| `js/rooms.js` | Room sync + lobby presence/code generation |
+| `js/board.js` | Seeded RNG and board generation |
+| `js/ui.js` | Screen navigation, lobby/help rendering |
+| `js/look.js` | Looker ready/look phase and its timer |
+| `js/note.js` | Write-note phase and share links |
+| `js/pick.js` | Picker phase, picks, scoring |
+| `js/main.js` | Entry point: event wiring, boot, room-snapshot routing |
+
 ## Firebase setup (Realtime Database)
 
 The web config in `index.html` already points at project

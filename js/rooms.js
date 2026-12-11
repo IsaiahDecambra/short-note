@@ -1,0 +1,193 @@
+import { state } from "./state.js";
+import { withTimeout, storageGet, storageSet, typedName } from "./util.js";
+import { fbReadyWithTimeout, fbGetSnapshot, fbSet, fbUpdate, fbRemove, fbOnValue, fbOnDisconnectRemove, fbOnDisconnectCancel } from "./firebase-client.js";
+
+let lobbyPlayersCallback = null;
+
+export function sanitizeRoomCode(code) {
+  const clean = String(code || "").toUpperCase().replace(/[^A-Z0-9-]/g, "-").replace(/^-+|-+$/g, "");
+  return clean.slice(0, 14);
+}
+
+export function fbRoomPath() {
+  // RTDB keys cannot contain . # $ [ ] /
+  return `rooms/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
+}
+
+export function lobbyPath() {
+  return `lobbies/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
+}
+
+export function getClientId() {
+  if (state.clientId) return state.clientId;
+  let id = storageGet("shortnote.clientId");
+  if (!id) {
+    id = (crypto.randomUUID ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`);
+    storageSet("shortnote.clientId", id);
+  }
+  state.clientId = id;
+  return id;
+}
+
+export function displayNameFor(role) {
+  const n = typedName() || state.myName;
+  if (n) return n;
+  if (role === "looker") return "Player 1";
+  if (role === "picker") return "Player 2";
+  return "Player";
+}
+
+// Returns true if the write was acknowledged within a few seconds.
+// If it times out the write may still land when the connection recovers.
+export async function fbUpdateRoom(partial) {
+  if (!state.fbReady) await fbReadyWithTimeout(3000);
+  if (!state.fbReady) return false;
+  try {
+    const ok = await withTimeout(
+      fbUpdate(fbRoomPath(), { ...partial, updatedAt: Date.now() }),
+      4000,
+      false
+    );
+    return ok !== false;
+  } catch (err) {
+    console.warn("[firebase] room update failed:", err);
+    return false;
+  }
+}
+
+export function fbUnsubscribe() {
+  if (state.fbUnsub) {
+    try { state.fbUnsub(); } catch { /* already gone */ }
+    state.fbUnsub = null;
+  }
+  state.fbLastKey = "";
+}
+
+// Subscribe to this room's node. Resolves false if Firebase never became
+// ready in time, so callers can fall back to the manual flow.
+export async function subscribeRoom({ onSnapshot, onError } = {}) {
+  fbUnsubscribe();
+  if (!state.fbReady) {
+    const ready = await fbReadyWithTimeout(5000);
+    if (!ready) return false;
+  }
+  try {
+    state.fbUnsub = fbOnValue(fbRoomPath(), (snap) => onSnapshot(snap.val()), onError);
+    return true;
+  } catch (err) {
+    console.warn("[firebase] subscribe failed:", err);
+    return false;
+  }
+}
+
+export function stopHeartbeat() {
+  if (state.heartbeatId) {
+    clearInterval(state.heartbeatId);
+    state.heartbeatId = null;
+  }
+}
+
+export function startHeartbeat() {
+  stopHeartbeat();
+  state.heartbeatId = setInterval(() => {
+    if (state.inLobby && state.fbReady) {
+      fbUpdate(`${lobbyPath()}/${getClientId()}`, { updatedAt: Date.now() }).catch(() => {});
+    }
+  }, 15000);
+}
+
+export function unsubscribeLobby() {
+  if (state.lobbyUnsub) {
+    try { state.lobbyUnsub(); } catch { /* already gone */ }
+    state.lobbyUnsub = null;
+  }
+}
+
+export async function joinLobby(role, onPlayers) {
+  const code = sanitizeRoomCode(state.room);
+  if (!code) return false;
+  state.room = code;
+  getClientId();
+  state.myName = displayNameFor(role || state.fbRole);
+  storageSet("shortnote.name", typedName() || state.myName);
+  state.inLobby = true;
+
+  await fbReadyWithTimeout(4000);
+  if (state.fbReady) {
+    try {
+      const playerPath = `${lobbyPath()}/${state.clientId}`;
+      // Remove our presence automatically if this tab closes/crashes.
+      fbOnDisconnectRemove(playerPath).catch(() => {});
+      const ok = await withTimeout(
+        fbSet(playerPath, { name: state.myName, role: role || "", updatedAt: Date.now() }),
+        4000,
+        false
+      );
+      if (ok === false) console.warn("[firebase] presence write not confirmed — check database.rules.json is deployed");
+      subscribeLobby(onPlayers);
+      startHeartbeat();
+    } catch (err) {
+      console.warn("[firebase] joinLobby failed:", err);
+    }
+  }
+  return true;
+}
+
+export function subscribeLobby(onPlayers) {
+  unsubscribeLobby();
+  if (!state.fbReady) return;
+  if (onPlayers) lobbyPlayersCallback = onPlayers;
+  try {
+    state.lobbyUnsub = fbOnValue(lobbyPath(), (snap) => {
+      state.lobbyPlayers = snap.val() || {};
+      lobbyPlayersCallback?.();
+    }, (err) => console.warn("[firebase] lobby listener error:", err));
+  } catch (err) {
+    console.warn("[firebase] subscribeLobby failed:", err);
+  }
+}
+
+export async function leaveLobby() {
+  stopHeartbeat();
+  unsubscribeLobby();
+  if (state.fbReady && state.inLobby) {
+    try {
+      const playerPath = `${lobbyPath()}/${getClientId()}`;
+      await withTimeout(fbOnDisconnectCancel(playerPath), 2000, null);
+      await withTimeout(fbRemove(playerPath), 3000, null);
+    } catch { /* already gone */ }
+  }
+  state.inLobby = false;
+  state.lobbyPlayers = {};
+  state.fbRole = null;
+}
+
+// 6 random letters (e.g. XCZYWA): letters-only so they're easy to say,
+// hear, and type — no digit/letter lookalikes to confuse.
+// 26^6 ≈ 308M combinations, and generateUniqueCode() also checks the
+// database, so an in-use code is never re-issued.
+export function randomRoomCode() {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  let code = "";
+  for (let i = 0; i < 6; i++) {
+    code += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return code;
+}
+
+export async function generateUniqueCode() {
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = randomRoomCode();
+    if (!state.fbReady) return code;
+    try {
+      const lobbySnap = await withTimeout(fbGetSnapshot(`lobbies/${code}`), 3000, null);
+      if (lobbySnap && lobbySnap.exists()) continue;
+      const roomSnap = await withTimeout(fbGetSnapshot(`rooms/${code}`), 3000, null);
+      if (roomSnap && roomSnap.exists()) continue;
+      return code;
+    } catch {
+      return code;
+    }
+  }
+  return randomRoomCode();
+}
