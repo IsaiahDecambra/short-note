@@ -155,16 +155,6 @@ export function updateLobbyUI() {
 
 export function showScreen(screenId) {
   stopTimer();
-  if (state.waitTimerId) {
-    clearTimeout(state.waitTimerId);
-    state.waitTimerId = null;
-  }
-  if (screenId === "scrWaiting") {
-    $("waitingHint").classList.add("hide");
-    state.waitTimerId = setTimeout(() => {
-      if (state.currentScreen === "scrWaiting") $("waitingHint").classList.remove("hide");
-    }, 25000);
-  }
   state.currentScreen = screenId;
   ["scrHome", "scrMulti", "scrLookReady", "scrLook", "scrWrite", "scrPass", "scrWaiting", "scrHandoff", "scrPick"]
     .forEach((id) => $(id).classList.toggle("hide", id !== screenId));

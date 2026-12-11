@@ -37,6 +37,5 @@ export const state = {
   swapTargetId: null,
   hostWatchId: null,
   heartbeatId: null,
-  lastRoomVal: null,
-  waitTimerId: null
+  lastRoomVal: null
 };
