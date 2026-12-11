@@ -57,6 +57,18 @@ export function updateWaitingDiagnostics() {
   }
 }
 
+// Top-bar pills: room code only while joined to a lobby, round only
+// while on an in-round screen (not home/lobby).
+export function updatePills() {
+  const inRound = state.currentScreen !== "scrHome" && state.currentScreen !== "scrMulti";
+  $("pillRound").textContent = `ROUND ${state.round}`;
+  $("pillRound").classList.toggle("hide", !inRound);
+  $("pillScore").textContent = `SCORE ${state.totalScore}/${state.totalPossible}`;
+  $("pillScore").classList.toggle("hide", state.mode === "multi" && state.totalPossible === 0);
+  $("pillRoom").textContent = state.room;
+  $("pillRoom").classList.toggle("hide", !(state.mode === "multi" && state.inLobby && sanitizeRoomCode(state.room)));
+}
+
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);
   $("lobbyIn").classList.toggle("hide", !state.inLobby);
@@ -68,6 +80,7 @@ export function updateLobbyUI() {
   const saved = storageGet("shortnote.name");
   if (saved && !typedName()) $("nameInput").value = saved;
   renderPlayerLists();
+  updatePills();
 }
 
 export function showScreen(screenId) {
@@ -89,11 +102,7 @@ export function showScreen(screenId) {
   const onHome = screenId === "scrHome";
   $("topBar").classList.toggle("hide", onHome);
 
-  $("pillRound").textContent = `ROUND ${state.round}`;
-  $("pillScore").textContent = `SCORE ${state.totalScore}/${state.totalPossible}`;
-  $("pillScore").classList.toggle("hide", state.mode === "multi" && state.totalPossible === 0);
-  $("pillRoom").textContent = state.room;
-  $("pillRoom").classList.toggle("hide", state.mode !== "multi" || !sanitizeRoomCode(state.room));
+  updatePills();
 }
 
 export function openHelp() {
