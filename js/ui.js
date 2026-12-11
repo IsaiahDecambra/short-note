@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { $, escapeHtml, storageGet, typedName, stopTimer, isFreshPlayer, censorText } from "./util.js";
+import { $, escapeHtml, stopTimer, isFreshPlayer, censorText } from "./util.js";
 import { DIFFS } from "./constants.js";
 import { sanitizeRoomCode } from "./rooms.js";
 let helpOnOpen = null;
@@ -160,8 +160,6 @@ export function updateLobbyUI() {
   $("btnRelayStart").classList.toggle("hide", !(state.inLobby && relayMode && state.isHost));
   syncVisibilityUI();
   syncModeUI();
-  const saved = storageGet("shortnote.name");
-  if (saved && !typedName()) $("nameInput").value = saved;
   renderPlayerLists();
   updatePills();
   updateRoleUI();

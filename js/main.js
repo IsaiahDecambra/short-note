@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
-import { $, storageGet, storageSet, typedName, isFreshPlayer } from "./util.js";
+import { $, storageGet, storageSet, storageRemove, typedName, isFreshPlayer } from "./util.js";
 import { syncDiffUI, syncVisibilityUI, syncModeUI, renderPublicLobbies, renderChat, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
 import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, autoSwapRoles, advanceRoundAfterFinish, sendChatMessage } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
@@ -180,6 +180,7 @@ $("btnMultiSetup").addEventListener("click", () => {
 $("nameInput").addEventListener("input", () => {
   const n = typedName();
   if (n) storageSet("shortnote.name", n);
+  else storageRemove("shortnote.name");
   if (state.inLobby && state.fbReady) {
     state.myName = displayNameFor(state.fbRole);
     fbUpdate(`${lobbyPath()}/${getClientId()}`, { name: state.myName, updatedAt: Date.now() }).catch(() => {});

@@ -203,7 +203,7 @@ export function getClientId() {
   return id;
 }
 export function displayNameFor(role) {
-  const n = typedName() || state.myName;
+  const n = typedName();
   if (n) return censorText(n);
   if (role === "looker") return "Player 1";
   if (role === "picker") return "Player 2";
@@ -271,7 +271,7 @@ export async function joinLobby(role, { onPlayers, onSettings, onChat, host = fa
   state.room = code;
   getClientId();
   state.myName = displayNameFor(role || state.fbRole);
-  storageSet("shortnote.name", typedName() || state.myName);
+  if (typedName()) storageSet("shortnote.name", typedName());
   state.inLobby = true;
   await fbReadyWithTimeout(4000);
   if (state.fbReady && !host) {

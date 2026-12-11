@@ -11,6 +11,9 @@ export function storageGet(key) {
 export function storageSet(key, val) {
   try { localStorage.setItem(key, val); } catch {  }
 }
+export function storageRemove(key) {
+  try { localStorage.removeItem(key); } catch {  }
+}
 export function typedName() {
   const el = $("nameInput");
   return el ? el.value.trim().slice(0, 24) : "";
