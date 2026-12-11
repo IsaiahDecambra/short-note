@@ -26,7 +26,7 @@ export const state = {
   isHost: false,
   lobbySettings: null,
   lobbySettingsUnsub: null,
-  lobbyVisibility: "private",
+  lobbyVisibility: "public",
   publicLobbies: {},
   publicUnsub: null,
   lastFinishedRound: null,
