@@ -31,6 +31,7 @@ export const state = {
   publicUnsub: null,
   lastFinishedRound: null,
   startingLooker: false,
+  lastClassicStartAt: null,
   lobbySettingsMode: "classic",
   maxPlayers: 8,
   relayActive: false,

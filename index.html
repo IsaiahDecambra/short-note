@@ -85,6 +85,7 @@
       </div>
 
       <button class="btn btn-good btn-full hide" id="btnRelayStart" type="button" style="margin-bottom:12px;">Start Game</button>
+      <button class="btn btn-good btn-full btn-classic-start hide" type="button" style="margin-bottom:12px;">Start Game</button>
 
       <p id="roleStatus" class="hide" style="font-weight:700; margin:0 0 12px;"></p>
 
@@ -138,9 +139,9 @@
       <div class="note-box" style="text-align:left;">
         <label style="margin:0;">In this lobby</label>
         <div class="player-list" id="playerListWaiting" style="margin-top:6px; font-size:0.92rem;"></div>
-        <div id="waitingRoomState" style="margin-top:8px; font-size:0.85rem; color:var(--muted); font-weight:700;"></div>
       </div>
       <div class="row" style="justify-content:center;">
+        <button class="btn btn-good btn-classic-start hide" type="button">Start Game</button>
         <button class="btn btn-ghost btn-swap-roles hide" type="button">Swap Roles</button>
         <button class="btn btn-ghost" id="btnWaitingBack" type="button">Back</button>
       </div>
@@ -216,8 +217,9 @@
       <ul>
         <li>Player 1 creates a lobby — public (listed for anyone to join) or private (code only) — and shares the code.</li>
         <li>Player 2 joins with that code. Both players appear by name in the lobby list.</li>
-        <li>Player 1 taps Looker, memorizes, writes, and locks the note — it appears on Player 2's screen automatically.</li>
-        <li>Player 2 taps Picker and makes their 3 picks; Player 1 sees the result.</li>
+        <li>Each player taps their role in the lobby. Nothing starts until the host taps <strong>Start Game</strong>.</li>
+        <li>Player 1 (Looker) memorizes, writes, and locks the note — it appears on Player 2's screen automatically.</li>
+        <li>Player 2 (Picker) makes their 3 picks; Player 1 sees the result. Roles then swap automatically for the next round.</li>
         <li>Once a player takes Looker or Picker, that button is hidden for everyone else. Roles swap automatically after each round — tap <strong>Next Round</strong> to play in your new role.</li>
         <li><strong>Relay mode (3–8 players):</strong> everyone memorizes the same grid, writes their own private note, then picks one tile each in turn — every pick flips live for the group. Your score and level are personal: level up by finding targets to get less look time and fewer characters.</li>
         <li>Both players need to be in the lobby and ready before a round can start — the game waits for your partner rather than letting either of you play on alone.</li>

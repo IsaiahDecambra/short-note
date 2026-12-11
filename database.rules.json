@@ -78,6 +78,9 @@
         "maxPlayers": {
           ".validate": "newData.isNumber() && newData.val() >= 2 && newData.val() <= 8"
         },
+        "roundStartedAt": {
+          ".validate": "newData.isNumber()"
+        },
         "hostName": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
         },

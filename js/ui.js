@@ -67,7 +67,7 @@ export function renderPlayerLists() {
   updateWaitingDiagnostics();
 }
 export function updateWaitingDiagnostics() {
-  const el = $("waitingRoomState");
+  const el = $("waitingDesc");
   if (!el) return;
   const v = state.lastRoomVal;
   const players = Object.values(state.lobbyPlayers || {}).filter((p) => isFreshPlayer(p));
@@ -75,11 +75,11 @@ export function updateWaitingDiagnostics() {
   if (!v || typeof v !== "object") {
     el.textContent = looker
       ? `${looker.name} (Looker) is in the lobby but hasn't started the round yet.`
-      : `No game started yet, and no Looker in the lobby.`;
+      : `Waiting for Player 1 to join the lobby…`;
   } else if (v.status === "waiting") {
     el.textContent = `${looker ? looker.name : "Player 1"} is looking / writing their note…`;
   } else if (v.status === "picking") {
-    el.textContent = `Note received`;
+    el.textContent = looker ? `Note received` : `Player 1 left the lobby. Waiting for them to return…`;
   } else {
     el.textContent = `Round finished`;
   }
@@ -108,18 +108,21 @@ export function updateRoleUI() {
   const roleEntries = players
     .filter(([, p]) => p?.role === "looker" || p?.role === "picker")
     .sort((a, b) => (a[1].role === b[1].role ? 0 : a[1].role === "looker" ? -1 : 1));
+  const bothTaken = roleEntries.some(([, p]) => p.role === "looker") && roleEntries.some(([, p]) => p.role === "picker");
   const statusEl = $("roleStatus");
   if (roleEntries.length) {
     statusEl.innerHTML = roleEntries.map(([id, p]) => {
       const label = id === state.clientId ? "You" : (p.name || "Player");
       const style = id === state.clientId ? ' style="color:var(--good)"' : "";
       return `<span${style}>${escapeHtml(label)}</span>: ${p.role === "looker" ? "Looker" : "Picker"}`;
-    }).join(" · ");
+    }).join(" · ") + (bothTaken && !state.isHost && state.lobbySettings?.mode !== "relay" ? " · Waiting for host to start" : "");
     statusEl.classList.remove("hide");
   } else {
     statusEl.innerHTML = "";
     statusEl.classList.add("hide");
   }
+  const showClassicStart = !!(state.inLobby && state.isHost && state.lobbySettings?.mode !== "relay" && bothTaken);
+  document.querySelectorAll(".btn-classic-start").forEach((b) => b.classList.toggle("hide", !showClassicStart));
   const counterpart = players.find(([id, p]) =>
     id !== state.clientId && ((presenceRole === "looker" && p?.role === "picker") || (presenceRole === "picker" && p?.role === "looker")));
   const swapVisible = !!(state.inLobby && presenceRole && counterpart);
