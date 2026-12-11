@@ -81,8 +81,9 @@ chooses whether the lobby is **public** (listed under Public Lobbies
 for anyone to join, via the separate `publicLobbies/<CODE>` directory)
 or **private** (joinable only with its code, never listed). Once a
 player takes Looker or Picker that role button hides for everyone;
-roles can only change via a consensual swap request
-(`roleSwaps/<CODE>`) that the other player accepts.
+roles swap automatically when a round finishes (triggered by the
+Picker's finishing picks), and tapping Next Round goes straight
+into your new role.
 
 ## How multiplayer syncs
 

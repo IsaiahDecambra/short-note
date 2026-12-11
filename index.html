@@ -110,15 +110,6 @@
         <div id="settingsReadonlyText" style="font-weight:700; margin-top:4px;"></div>
       </div>
 
-      <div id="swapBanner" class="note-box hide" style="margin-bottom:12px;">
-        <div id="swapText" style="font-weight:700; margin-bottom:10px;"></div>
-        <div class="row" style="margin-bottom:0;">
-          <button class="btn btn-good" id="btnSwapAccept" type="button" style="flex:1;">Accept Swap</button>
-          <button class="btn btn-ghost" id="btnSwapDecline" type="button" style="flex:1;">Decline</button>
-          <button class="btn btn-ghost hide" id="btnSwapCancel" type="button" style="flex:1;">Cancel Request</button>
-        </div>
-      </div>
-
       <div id="lobbyRoles" class="mode-grid hide">
         <button class="mode-btn" id="btnMultiLooker" type="button">
           <strong>Player 1: Looker</strong>
@@ -127,7 +118,6 @@
           <strong>Player 2: Picker</strong>
         </button>
       </div>
-      <button class="btn btn-ghost btn-full hide" id="btnSwapRequest" type="button" style="margin-top:12px;">Swap Roles</button>
     </section>
 
     <section id="scrLookReady" class="card center-screen hide">
@@ -256,7 +246,7 @@
         <li>Player 2 joins with that code. Both players appear by name in the lobby list.</li>
         <li>Player 1 taps Looker, memorizes, writes, and locks the note — it appears on Player 2's screen automatically.</li>
         <li>Player 2 taps Picker and makes their 3 picks; Player 1 sees the result.</li>
-        <li>Once a player takes Looker or Picker, that button is hidden for everyone else. To switch, one player taps <strong>Swap Roles</strong> and the other must <strong>Accept</strong>.</li>
+        <li>Once a player takes Looker or Picker, that button is hidden for everyone else. Roles swap automatically after each round — tap <strong>Next Round</strong> to play in your new role.</li>
         <li>No connection? Use <strong>Copy Share Link</strong>, or Player 1 can read the note out loud and Player 2 types it in.</li>
       </ul>
     </div>

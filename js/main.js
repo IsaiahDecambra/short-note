@@ -1,8 +1,8 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, storageGet, storageSet, typedName } from "./util.js";
-import { syncDiffUI, syncVisibilityUI, renderPublicLobbies, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, updateRoleUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
-import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, requestRoleSwap, acceptRoleSwap, clearRoleSwap } from "./rooms.js";
+import { syncDiffUI, syncVisibilityUI, renderPublicLobbies, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
+import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, autoSwapRoles, advanceRoundAfterFinish } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
 import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
@@ -50,7 +50,11 @@ function onRoomSnapshot(v) {
       if (state.currentScreen !== "scrWaiting") showScreen("scrWaiting");
     }
   } else if (state.fbRole === "looker") {
-    if (v.status === "done" && v.note) showHandoffResult(v);
+    if (v.status === "done" && v.note) {
+      showHandoffResult(v);
+      state.lastFinishedRound = round;
+      advanceRoundAfterFinish();
+    }
   }
 }
 const subscribeOpts = {
@@ -64,9 +68,6 @@ const subscribeOpts = {
   }
 };
 function handleLobbyPlayers() {
-  updateLobbyUI();
-}
-function handleRoleSwap() {
   updateLobbyUI();
 }
 function handleLobbySettings() {
@@ -83,7 +84,6 @@ async function joinLobbyUI(role, opts = {}) {
   const ok = await joinLobby(role, {
     onPlayers: handleLobbyPlayers,
     onSettings: handleLobbySettings,
-    onRoleSwap: handleRoleSwap,
     host: !!opts.host,
     visibility: opts.visibility || "private"
   });
@@ -115,21 +115,6 @@ document.addEventListener("click", async (e) => {
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
   await joinLobbyUI("");
-});
-$("btnSwapRequest").addEventListener("click", async () => {
-  if (state.swapTargetId) await requestRoleSwap(state.swapTargetId);
-});
-$("btnSwapAccept").addEventListener("click", async () => {
-  await acceptRoleSwap();
-  updateLobbyUI();
-});
-$("btnSwapDecline").addEventListener("click", async () => {
-  await clearRoleSwap();
-  updateLobbyUI();
-});
-$("btnSwapCancel").addEventListener("click", async () => {
-  await clearRoleSwap();
-  updateLobbyUI();
 });
 $("roundInput").addEventListener("change", () => {
   state.round = Math.max(1, parseInt($("roundInput").value, 10) || 1);
@@ -192,7 +177,7 @@ $("btnLeaveLobby").addEventListener("click", async () => {
       updateLobbyUI();
   $("lobbyMsg").textContent = "Left the lobby.";
 });
-$("btnMultiLooker").addEventListener("click", async () => {
+async function startAsLooker() {
   state.mode = "multi";
   state.room = sanitizeRoomCode($("roomInput").value) || (await generateUniqueCode());
   $("roomInput").value = state.room;
@@ -219,7 +204,8 @@ $("btnMultiLooker").addEventListener("click", async () => {
     });
   }
   openLookReady();
-});
+}
+$("btnMultiLooker").addEventListener("click", startAsLooker);
 $("btnMultiPicker").addEventListener("click", async () => {
   const code = sanitizeRoomCode($("roomInput").value);
   if (!code) {
@@ -234,7 +220,11 @@ $("btnMultiPicker").addEventListener("click", async () => {
   state.fbRole = "picker";
   state.joinedViaLink = false;
   state.lastRoomVal = null;
+  await enterPickerWaiting();
+});
+async function enterPickerWaiting() {
   await joinLobbyUI("picker");
+  state.lastRoomVal = null;
   $("waitingDesc").textContent = `Connecting to room ${state.room}…`;
   showScreen("scrWaiting");
   updateLobbyUI();
@@ -243,7 +233,7 @@ $("btnMultiPicker").addEventListener("click", async () => {
     buildBoard();
     openPickPhase(false);
   }
-});
+}
 $("btnWaitingManual").addEventListener("click", () => {
   fbUnsubscribe();
   state.fbRole = null;
@@ -277,39 +267,27 @@ $("btnCopyLink").addEventListener("click", async () => {
   }
   $("copyMsg").classList.remove("hide");
 });
-$("btnHandoffNext").addEventListener("click", () => {
-  fbUnsubscribe();
-  state.fbRole = null;
-  if (state.inLobby) joinLobbyUI("");
-  state.lastRoomVal = null;
-  if (state.isHost) {
-    state.round += 1;
-    $("roundInput").value = state.round;
-    setLobbySettings({ round: state.round });
-  } else if (state.lobbySettings?.round) {
-    state.round = state.lobbySettings.round;
-    $("roundInput").value = state.round;
+$("btnHandoffNext").addEventListener("click", async () => {
+  await autoSwapRoles("looker");
+  await advanceRoundAfterFinish();
+  if (state.fbRole === "looker") {
+    await startAsLooker();
+  } else {
+    await enterPickerWaiting();
   }
-  showScreen("scrMulti");
 });
-$("btnNextRound").addEventListener("click", () => {
-  fbUnsubscribe();
-  state.fbRole = null;
-  state.joinedViaLink = false;
-  if (state.inLobby) joinLobbyUI("");
-  state.lastRoomVal = null;
+$("btnNextRound").addEventListener("click", async () => {
   if (state.mode === "pass") {
     state.round += 1;
     openLookReady();
+    return;
+  }
+  await autoSwapRoles("picker");
+  await advanceRoundAfterFinish();
+  if (state.fbRole === "looker") {
+    await startAsLooker();
   } else {
-    if (state.isHost) {
-      state.round += 1;
-      setLobbySettings({ round: state.round });
-    } else if (state.lobbySettings?.round) {
-      state.round = state.lobbySettings.round;
-    }
-    $("roundInput").value = state.round;
-    showScreen("scrMulti");
+    await enterPickerWaiting();
   }
 });
 document.querySelectorAll(".btn-help").forEach((btn) =>

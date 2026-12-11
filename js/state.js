@@ -30,9 +30,7 @@ export const state = {
   lobbyVisibility: "private",
   publicLobbies: {},
   publicUnsub: null,
-  roleSwap: null,
-  roleSwapUnsub: null,
-  swapTargetId: null,
+  lastFinishedRound: null,
   hostWatchId: null,
   heartbeatId: null,
   lastRoomVal: null

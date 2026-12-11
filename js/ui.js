@@ -93,29 +93,6 @@ export function updateRoleUI() {
   const takenByOther = (role) => players.some(([id, p]) => id !== state.clientId && p?.role === role);
   $("btnMultiLooker").classList.toggle("hide", myRole === "picker" || takenByOther("looker"));
   $("btnMultiPicker").classList.toggle("hide", myRole === "looker" || takenByOther("picker"));
-  const counterpart = players.find(([id, p]) =>
-    id !== state.clientId && ((myRole === "looker" && p?.role === "picker") || (myRole === "picker" && p?.role === "looker")));
-  state.swapTargetId = counterpart ? counterpart[0] : null;
-  const rs = state.roleSwap;
-  const swapPending = !!rs;
-  $("btnSwapRequest").classList.toggle("hide", !(state.inLobby && myRole && counterpart) || swapPending);
-  const banner = $("swapBanner");
-  if (rs && rs.toId === state.clientId) {
-    $("swapText").textContent = `${rs.fromName || "Another player"} wants to swap roles`;
-    $("btnSwapAccept").classList.remove("hide");
-    $("btnSwapDecline").classList.remove("hide");
-    $("btnSwapCancel").classList.add("hide");
-    banner.classList.remove("hide");
-  } else if (rs && rs.fromId === state.clientId) {
-    const target = players.find(([id]) => id === rs.toId);
-    $("swapText").textContent = `Swap requested — waiting for ${target?.[1]?.name || "the other player"}…`;
-    $("btnSwapAccept").classList.add("hide");
-    $("btnSwapDecline").classList.add("hide");
-    $("btnSwapCancel").classList.remove("hide");
-    banner.classList.remove("hide");
-  } else {
-    banner.classList.add("hide");
-  }
 }
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);

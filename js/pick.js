@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { $ } from "./util.js";
 import { showScreen } from "./ui.js";
-import { fbUpdateRoom } from "./rooms.js";
+import { fbUpdateRoom, autoSwapRoles, advanceRoundAfterFinish } from "./rooms.js";
 export function openPickPhase(hasNote) {
   $("resultBanner").classList.add("hide");
   $("roundDoneBar").classList.add("hide");
@@ -33,6 +33,7 @@ export function finishRound(publish = true) {
   banner.classList.remove("hide");
   $("roundDoneBar").classList.remove("hide");
   if (publish && state.mode === "multi") {
+    state.lastFinishedRound = state.round;
     fbUpdateRoom({
       round: state.round,
       diff: state.diff,
@@ -40,8 +41,10 @@ export function finishRound(publish = true) {
       note: state.note,
       picks: [...state.picks],
       hits
-    }).then((ok) => {
+    }).then(async (ok) => {
       if (!ok) console.warn("[firebase] result not confirmed delivered to Player 1");
+      await autoSwapRoles("picker");
+      await advanceRoundAfterFinish();
     });
   }
   return hits;

@@ -89,69 +89,37 @@ export function subscribePublicLobbies(onChange) {
     console.warn("[firebase] subscribePublicLobbies failed:", err);
   }
 }
-export function roleSwapPath() {
-  return `roleSwaps/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
-}
-let roleSwapCallback = null;
-export function unsubscribeRoleSwap() {
-  if (state.roleSwapUnsub) {
-    try { state.roleSwapUnsub(); } catch {  }
-    state.roleSwapUnsub = null;
-  }
-}
-export function subscribeRoleSwap(onRoleSwap) {
-  unsubscribeRoleSwap();
-  if (!state.fbReady) return;
-  if (onRoleSwap) roleSwapCallback = onRoleSwap;
-  try {
-    state.roleSwapUnsub = fbOnValue(roleSwapPath(), (snap) => {
-      state.roleSwap = snap.val() || null;
-      roleSwapCallback?.();
-    }, (err) => console.warn("[firebase] role swap listener error:", err));
-  } catch (err) {
-    console.warn("[firebase] subscribeRoleSwap failed:", err);
-  }
-}
-export async function requestRoleSwap(toId) {
-  if (!state.fbReady || !toId) return false;
-  try {
-    await withTimeout(
-      fbSet(roleSwapPath(), { fromId: state.clientId, fromName: state.myName || "Player", toId, updatedAt: Date.now() }),
-      4000,
-      null
-    );
-    return true;
-  } catch (err) {
-    console.warn("[firebase] role swap request failed:", err);
-    return false;
-  }
-}
-export async function clearRoleSwap() {
-  if (!state.fbReady) { state.roleSwap = null; return; }
-  try {
-    await withTimeout(fbRemove(roleSwapPath()), 3000, null);
-  } catch {  }
-  state.roleSwap = null;
-}
-export async function acceptRoleSwap() {
-  const rs = state.roleSwap;
-  if (!rs || !state.fbReady) return false;
+export async function autoSwapRoles(fromRole) {
+  if (!state.fbReady || !state.inLobby) return state.fbRole || "";
   const players = state.lobbyPlayers || {};
   const myRole = players[state.clientId]?.role || state.fbRole || "";
-  const theirRole = players[rs.fromId]?.role || "";
-  if (!players[rs.fromId] || !myRole || !theirRole || myRole === theirRole) {
-    await clearRoleSwap();
-    return false;
+  if (myRole !== fromRole) {
+    if (myRole) state.fbRole = myRole;
+    return myRole;
   }
+  const otherEntry = Object.entries(players).find(([id, p]) =>
+    id !== state.clientId && isFreshPlayer(p) && p?.role && p.role !== myRole);
+  if (!otherEntry) return myRole;
+  const [otherId, other] = otherEntry;
+  const theirRole = other.role;
   try {
     await withTimeout(fbUpdate(`${lobbyPath()}/${state.clientId}`, { role: theirRole, updatedAt: Date.now() }), 4000, null);
-    await withTimeout(fbUpdate(`${lobbyPath()}/${rs.fromId}`, { role: myRole, updatedAt: Date.now() }), 4000, null);
+    await withTimeout(fbUpdate(`${lobbyPath()}/${otherId}`, { role: myRole, updatedAt: Date.now() }), 4000, null);
     state.fbRole = theirRole;
+    return theirRole;
   } catch (err) {
-    console.warn("[firebase] accept role swap failed:", err);
+    console.warn("[firebase] auto swap roles failed:", err);
+    return myRole;
   }
-  await clearRoleSwap();
-  return true;
+}
+export async function advanceRoundAfterFinish() {
+  const finished = state.lastFinishedRound;
+  if (!finished || !state.isHost || !state.inLobby) return;
+  if (state.lobbySettings?.round && state.lobbySettings.round !== finished) return;
+  state.round = finished + 1;
+  const roundInput = document.getElementById("roundInput");
+  if (roundInput) roundInput.value = state.round;
+  await setLobbySettings({ round: state.round });
 }
 export function getClientId() {
   if (state.clientId) return state.clientId;
@@ -226,7 +194,7 @@ export function unsubscribeLobby() {
     state.lobbyUnsub = null;
   }
 }
-export async function joinLobby(role, { onPlayers, onSettings, onRoleSwap, host = false, visibility = "private" } = {}) {
+export async function joinLobby(role, { onPlayers, onSettings, host = false, visibility = "private" } = {}) {
   const code = sanitizeRoomCode(state.room);
   if (!code) return false;
   state.room = code;
@@ -252,7 +220,6 @@ export async function joinLobby(role, { onPlayers, onSettings, onRoleSwap, host 
       if (ok === false) console.warn("[firebase] presence write not confirmed");
       subscribeLobby(onPlayers);
       subscribeLobbySettings(onSettings);
-      subscribeRoleSwap(onRoleSwap);
       if (host) {
         state.isHost = true;
         await setLobbySettings({ diff: state.diff, round: state.round, visibility, hostName: state.myName });
@@ -317,8 +284,6 @@ export async function leaveLobby() {
   unsubscribeLobby();
   const wasHost = state.isHost;
   unsubscribeLobbySettings();
-  unsubscribeRoleSwap();
-  const swapInvolvedMe = state.roleSwap && (state.roleSwap.fromId === state.clientId || state.roleSwap.toId === state.clientId);
   if (state.fbReady && state.inLobby) {
     try {
       const playerPath = `${lobbyPath()}/${getClientId()}`;
@@ -337,17 +302,12 @@ export async function leaveLobby() {
           await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
         }
       }
-      if (swapInvolvedMe) {
-        await withTimeout(fbRemove(roleSwapPath()), 3000, null);
-      }
     } catch {  }
   }
   state.inLobby = false;
   state.lobbyPlayers = {};
   state.lobbySettings = null;
   state.isHost = false;
-  state.roleSwap = null;
-  state.swapTargetId = null;
   state.fbRole = null;
 }
 export function randomRoomCode() {
