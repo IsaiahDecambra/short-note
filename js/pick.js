@@ -1,6 +1,6 @@
 import { state } from "./state.js";
 import { $, isFreshPlayer } from "./util.js";
-import { showScreen } from "./ui.js";
+import { showScreen, updateChatVisibility } from "./ui.js";
 import { fbUpdateRoom, autoSwapRoles, advanceRoundAfterFinish } from "./rooms.js";
 export function openPickPhase() {
   $("btnNextRound").textContent = "Next Round (Swap Roles) →";
@@ -26,6 +26,7 @@ export function finishRound(publish = true) {
   $("resultPts").textContent = `${hits} / 3`;
   banner.classList.remove("hide");
   $("roundDoneBar").classList.remove("hide");
+  updateChatVisibility();
   if (publish && state.mode === "multi") {
     state.lastFinishedRound = state.round;
     fbUpdateRoom({

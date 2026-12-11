@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { withTimeout, storageGet, storageSet, typedName, isFreshPlayer } from "./util.js";
+import { withTimeout, storageGet, storageSet, typedName, isFreshPlayer, censorText } from "./util.js";
 import { fbReadyWithTimeout, fbGetSnapshot, fbSet, fbUpdate, fbRemove, fbOnValue, fbOnDisconnectRemove, fbOnDisconnectCancel } from "./firebase-client.js";
 let lobbyPlayersCallback = null;
 export function sanitizeRoomCode(code) {
@@ -91,6 +91,7 @@ async function garbageCollectPublicLobbies() {
       if (freshCount > 0) continue;
       await withTimeout(fbRemove(`publicLobbies/${code}`), 3000, null);
       await withTimeout(fbRemove(`lobbySettings/${code}`), 3000, null);
+      await withTimeout(fbRemove(`chats/${code}`), 3000, null);
     } catch {  }
   }
 }
@@ -108,6 +109,46 @@ export function subscribePublicLobbies(onChange) {
     }, (err) => console.warn("[firebase] public lobbies listener error:", err));
   } catch (err) {
     console.warn("[firebase] subscribePublicLobbies failed:", err);
+  }
+}
+export function chatsPath() {
+  return `chats/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
+}
+
+let chatCallback = null;
+export function unsubscribeChat() {
+  if (state.chatUnsub) {
+    try { state.chatUnsub(); } catch {  }
+    state.chatUnsub = null;
+  }
+}
+export function subscribeChat(onChat) {
+  unsubscribeChat();
+  if (!state.fbReady) return;
+  if (onChat) chatCallback = onChat;
+  try {
+    state.chatUnsub = fbOnValue(chatsPath(), (snap) => {
+      state.chatMessages = snap.val() || {};
+      chatCallback?.();
+    }, (err) => console.warn("[firebase] chat listener error:", err));
+  } catch (err) {
+    console.warn("[firebase] subscribeChat failed:", err);
+  }
+}
+export async function sendChatMessage(rawText) {
+  const text = censorText((rawText || "").trim().slice(0, 200));
+  if (!text || !state.fbReady || !state.inLobby) return false;
+  const id = `${Date.now().toString(36)}-${state.clientId.slice(0, 6)}-${Math.random().toString(36).slice(2, 7)}`;
+  try {
+    await withTimeout(
+      fbSet(`${chatsPath()}/${id}`, { name: censorText(state.myName || "Player"), text, byId: state.clientId, ts: Date.now() }),
+      4000,
+      null
+    );
+    return true;
+  } catch (err) {
+    console.warn("[firebase] chat send failed:", err);
+    return false;
   }
 }
 export async function autoSwapRoles(fromRole) {
@@ -163,7 +204,7 @@ export function getClientId() {
 }
 export function displayNameFor(role) {
   const n = typedName() || state.myName;
-  if (n) return n;
+  if (n) return censorText(n);
   if (role === "looker") return "Player 1";
   if (role === "picker") return "Player 2";
   return "Player";
@@ -224,7 +265,7 @@ export function unsubscribeLobby() {
     state.lobbyUnsub = null;
   }
 }
-export async function joinLobby(role, { onPlayers, onSettings, host = false, visibility = "private", mode = "classic", maxPlayers = 8 } = {}) {
+export async function joinLobby(role, { onPlayers, onSettings, onChat, host = false, visibility = "private", mode = "classic", maxPlayers = 8 } = {}) {
   const code = sanitizeRoomCode(state.room);
   if (!code) return false;
   state.room = code;
@@ -266,6 +307,7 @@ export async function joinLobby(role, { onPlayers, onSettings, host = false, vis
       if (ok === false) console.warn("[firebase] presence write not confirmed");
       subscribeLobby(onPlayers);
       subscribeLobbySettings(onSettings);
+      subscribeChat(onChat);
       if (host) {
         state.isHost = true;
         await setLobbySettings({ diff: state.diff, round: state.round, visibility, hostName: state.myName, mode, maxPlayers });
@@ -344,6 +386,7 @@ export async function leaveLobby() {
   stopHeartbeat();
   stopHostWatchdog();
   unsubscribeLobby();
+  unsubscribeChat();
   const wasHost = state.isHost;
   unsubscribeLobbySettings();
   if (state.fbReady && state.inLobby) {
@@ -364,10 +407,14 @@ export async function leaveLobby() {
           await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
         }
       }
+      if (!pickSuccessor(state.clientId)) {
+        await withTimeout(fbRemove(chatsPath()), 3000, null);
+      }
     } catch {  }
   }
   state.inLobby = false;
   state.lobbyPlayers = {};
+  state.chatMessages = {};
   state.lobbySettings = null;
   state.isHost = false;
   state.fbRole = null;

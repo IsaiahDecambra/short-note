@@ -92,6 +92,30 @@
         }
       }
     },
+    "chats": {
+      "$room": {
+        ".read": true,
+        "$msg": {
+          ".write": true,
+          ".validate": "newData.hasChildren(['name', 'text', 'byId', 'ts'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "text": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "byId": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
+          },
+          "ts": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "publicLobbies": {
       ".read": true,
       "$room": {

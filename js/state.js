@@ -51,6 +51,8 @@ export const state = {
   relayLastPickedSlot: null,
   relayWaitingTurnId: null,
   myRelayScore: null,
+  chatMessages: {},
+  chatUnsub: null,
   hostWatchId: null,
   heartbeatId: null,
   lastRoomVal: null

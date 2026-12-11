@@ -1,5 +1,5 @@
 import { state } from "./state.js";
-import { $, escapeHtml, storageGet, typedName, stopTimer, isFreshPlayer } from "./util.js";
+import { $, escapeHtml, storageGet, typedName, stopTimer, isFreshPlayer, censorText } from "./util.js";
 import { DIFFS } from "./constants.js";
 import { sanitizeRoomCode } from "./rooms.js";
 let helpOnOpen = null;
@@ -26,7 +26,7 @@ export function renderPublicLobbies() {
   if (!wrap) return;
   const entries = Object.entries(state.publicLobbies || {})
     .filter(([code]) => code !== sanitizeRoomCode(state.room))
-    .map(([code, s]) => ({ code, hostName: (s && s.hostName) || "Player", diff: (s && s.diff) || "normal", round: (s && s.round) || 1 }))
+    .map(([code, s]) => ({ code, hostName: censorText((s && s.hostName) || "Player"), diff: (s && s.diff) || "normal", round: (s && s.round) || 1 }))
     .sort((a, b) => a.hostName.localeCompare(b.hostName) || a.code.localeCompare(b.code));
   if (!entries.length) {
     wrap.innerHTML = `<div style="color:var(--muted); font-size:0.9rem; margin-bottom:12px;">No public lobbies yet.</div>`;
@@ -55,7 +55,7 @@ export function showHandoffResult(v) {
 export function renderPlayerLists() {
   const players = Object.entries(state.lobbyPlayers || {})
     .filter(([, p]) => isFreshPlayer(p))
-    .map(([id, p]) => ({ id, name: (p && p.name) || "Player" }))
+    .map(([id, p]) => ({ id, name: censorText((p && p.name) || "Player") }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const html = players.length
     ? players.map((p) => {
@@ -74,10 +74,10 @@ export function updateWaitingDiagnostics() {
   const looker = players.find((p) => p && p.role === "looker");
   if (!v || typeof v !== "object") {
     el.textContent = looker
-      ? `${looker.name} (Looker) is in the lobby but hasn't started the round yet.`
+      ? `${censorText(looker.name)} (Looker) is in the lobby but hasn't started the round yet.`
       : `Waiting for Player 1 to join the lobby…`;
   } else if (v.status === "waiting") {
-    el.textContent = `${looker ? looker.name : "Player 1"} is looking / writing their note…`;
+    el.textContent = `${looker ? censorText(looker.name) : "Player 1"} is looking / writing their note…`;
   } else if (v.status === "picking") {
     el.textContent = looker ? `Note received` : `Player 1 left the lobby. Waiting for them to return…`;
   } else {
@@ -112,7 +112,7 @@ export function updateRoleUI() {
   const statusEl = $("roleStatus");
   if (roleEntries.length) {
     statusEl.innerHTML = roleEntries.map(([id, p]) => {
-      const label = id === state.clientId ? "You" : (p.name || "Player");
+      const label = id === state.clientId ? "You" : censorText(p.name || "Player");
       const style = id === state.clientId ? ' style="color:var(--good)"' : "";
       return `<span${style}>${escapeHtml(label)}</span>: ${p.role === "looker" ? "Looker" : "Picker"}`;
     }).join(" · ") + (bothTaken && !state.isHost && state.lobbySettings?.mode !== "relay" ? " · Waiting for host to start" : "");
@@ -128,6 +128,27 @@ export function updateRoleUI() {
   const swapVisible = !!(state.inLobby && presenceRole && counterpart);
   document.querySelectorAll(".btn-swap-roles").forEach((b) => b.classList.toggle("hide", !swapVisible));
 }
+export function renderChat() {
+  const wrap = $("chatMessages");
+  if (!wrap) return;
+  const msgs = Object.entries(state.chatMessages || {}).sort(([a], [b]) => a.localeCompare(b)).slice(-100);
+  wrap.innerHTML = msgs.map(([, m]) => {
+    const self = m?.byId && m.byId === state.clientId;
+    const style = self ? ' style="color:var(--good); font-weight:800;"' : "";
+    return `<div><strong${style}>${escapeHtml(censorText(m?.name || "Player"))}</strong> ${escapeHtml(censorText(m?.text || ""))}</div>`;
+  }).join("");
+  wrap.scrollTop = wrap.scrollHeight;
+}
+
+export function updateChatVisibility() {
+  const allowedScreens = ["scrMulti", "scrWaiting", "scrHandoff", "scrLookReady"];
+  const inReveal = state.currentScreen === "scrPick" &&
+    (state.relay?.phase === "reveal" || (state.mode === "multi" && state.picks && state.picks.length >= 3));
+  const show = !!state.inLobby && (allowedScreens.includes(state.currentScreen) || inReveal);
+  $("lobbyChat")?.classList.toggle("hide", !show);
+  if (show) renderChat();
+}
+
 export function updateLobbyUI() {
   $("lobbyNotIn").classList.toggle("hide", state.inLobby);
   $("lobbyIn").classList.toggle("hide", !state.inLobby);
@@ -144,6 +165,7 @@ export function updateLobbyUI() {
   renderPlayerLists();
   updatePills();
   updateRoleUI();
+  updateChatVisibility();
 }
 export function showScreen(screenId) {
   stopTimer();
@@ -153,6 +175,7 @@ export function showScreen(screenId) {
   const onHome = screenId === "scrHome";
   $("topBar").classList.toggle("hide", onHome);
   updatePills();
+  updateChatVisibility();
 }
 export function openHelp() {
   helpOnOpen?.();

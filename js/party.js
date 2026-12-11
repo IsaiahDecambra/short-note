@@ -1,7 +1,7 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, withTimeout, isFreshPlayer } from "./util.js";
-import { showScreen, syncDiffUI } from "./ui.js";
+import { showScreen, syncDiffUI, updateChatVisibility } from "./ui.js";
 import { buildBoard } from "./board.js";
 import { renderLookGrid } from "./look.js";
 import { openWritePhase, updateCharCount } from "./note.js";
@@ -222,6 +222,7 @@ function handleRelaySnapshot(v) {
   } else if (v.phase === "reveal") {
     enterRelayReveal(v);
   }
+  updateChatVisibility();
 }
 
 function enterRelayLook(v) {

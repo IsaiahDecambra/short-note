@@ -100,6 +100,17 @@
       <button class="btn btn-ghost btn-full btn-swap-roles hide" type="button" style="margin-top:12px;">Swap Roles</button>
     </section>
 
+    <section id="lobbyChat" class="card hide" style="margin-top:14px;">
+      <label style="margin:0;">Lobby chat</label>
+      <div id="chatMessages" style="height:160px; overflow-y:auto; margin:10px 0; display:flex; flex-direction:column; gap:6px;"></div>
+      <div class="row" style="margin-bottom:0;">
+        <div style="flex:1;">
+          <input id="chatInput" type="text" placeholder="Message everyone in the lobby…" maxlength="200" autocomplete="off" />
+        </div>
+        <button class="btn" id="btnSendChat" type="button">Send</button>
+      </div>
+    </section>
+
     <section id="scrLookReady" class="card center-screen hide">
       <h2>Player 1: Looker</h2>
       <button class="btn btn-good" id="btnStartLook" style="min-width:210px;">Show Grid</button>
@@ -218,6 +229,7 @@
         <li>Player 1 creates a lobby — public (listed for anyone to join) or private (code only) — and shares the code.</li>
         <li>Player 2 joins with that code. Both players appear by name in the lobby list.</li>
         <li>Each player taps their role in the lobby. Nothing starts until the host taps <strong>Start Game</strong>.</li>
+        <li>Lobby chat is available in the lobby and while waiting — not while looking, writing, or picking.</li>
         <li>Player 1 (Looker) memorizes, writes, and locks the note — it appears on Player 2's screen automatically.</li>
         <li>Player 2 (Picker) makes their 3 picks; Player 1 sees the result. Roles then swap automatically for the next round.</li>
         <li>Once a player takes Looker or Picker, that button is hidden for everyone else. Roles swap automatically after each round — tap <strong>Next Round</strong> to play in your new role.</li>

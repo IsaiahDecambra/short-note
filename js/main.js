@@ -1,8 +1,8 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, storageGet, storageSet, typedName, isFreshPlayer } from "./util.js";
-import { syncDiffUI, syncVisibilityUI, syncModeUI, renderPublicLobbies, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
-import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, autoSwapRoles, advanceRoundAfterFinish } from "./rooms.js";
+import { syncDiffUI, syncVisibilityUI, syncModeUI, renderPublicLobbies, renderChat, showHandoffResult, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
+import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby, autoSwapRoles, advanceRoundAfterFinish, sendChatMessage } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
 import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
@@ -74,6 +74,16 @@ function handleLobbyPlayers() {
   updateLobbyUI();
   maybeEnterPickPhase();
 }
+function handleChat() {
+  renderChat();
+}
+async function handleSendChat() {
+  const inp = $("chatInput");
+  const raw = inp.value.trim();
+  if (!raw || !state.inLobby) return;
+  inp.value = "";
+  await sendChatMessage(raw);
+}
 function handleLobbySettings() {
   const s = state.lobbySettings;
   if (!s) return;
@@ -97,6 +107,7 @@ async function joinLobbyUI(role, opts = {}) {
   const ok = await joinLobby(role, {
     onPlayers: handleLobbyPlayers,
     onSettings: handleLobbySettings,
+    onChat: handleChat,
     host: !!opts.host,
     visibility: opts.visibility || "private",
     mode: opts.mode || state.lobbySettingsMode || "classic",
@@ -318,6 +329,10 @@ document.addEventListener("click", async (e) => {
     showScreen("scrMulti");
     updateLobbyUI();
   }
+});
+$("btnSendChat").addEventListener("click", handleSendChat);
+$("chatInput").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") handleSendChat();
 });
 document.addEventListener("click", async (e) => {
   if (!e.target.closest(".btn-classic-start")) return;

@@ -93,6 +93,9 @@ mode (3–8 players, capped at join): everyone memorizes the same
 grid, writes a private note, then picks one tile each in turn on
 the shared board (`relayRooms/<CODE>`, `relayNotes/<CODE>`,
 `relayScores/<CODE>`), with personal score/level progression.
+Lobby chat (`chats/<CODE>`) is available in the lobby and while
+waiting/handoff, but hidden during look/write/pick phases; message
+text and usernames are censored client-side before sending.
 
 ## How multiplayer syncs
 
