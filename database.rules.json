@@ -66,6 +66,35 @@
         "hostId": {
           ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 64"
         },
+        "visibility": {
+          ".validate": "newData.val() === 'public' || newData.val() === 'private'"
+        },
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+        },
+        "updatedAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "publicLobbies": {
+      ".read": true,
+      "$room": {
+        ".read": true,
+        ".write": true,
+        ".validate": "newData.hasChildren(['hostName', 'diff', 'round', 'updatedAt'])",
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+        },
+        "diff": {
+          ".validate": "newData.val() === 'easy' || newData.val() === 'normal' || newData.val() === 'hard'"
+        },
+        "round": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 50"
+        },
         "updatedAt": {
           ".validate": "newData.isNumber()"
         },

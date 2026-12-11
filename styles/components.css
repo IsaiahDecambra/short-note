@@ -279,3 +279,16 @@ input[type="text"], input[type="number"] {
 .fb-status.ok { color: var(--good); }
 .fb-status.wait { color: var(--warn); }
 .fb-status.bad { color: var(--bad); }
+
+.public-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: #ffffff;
+}
+.public-row .meta { font-size: 0.82rem; color: var(--muted); font-weight: 700; }

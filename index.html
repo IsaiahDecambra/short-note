@@ -35,10 +35,10 @@
 
       <div class="mode-grid">
         <button class="mode-btn" id="btnPassPlay" type="button">
-          <strong>1 Chromebook</strong>
+          <strong>Local Play</strong>
         </button>
         <button class="mode-btn" id="btnMultiSetup" type="button">
-          <strong>Separate Chromebooks</strong>
+          <strong>Multiplayer</strong>
         </button>
       </div>
       <button class="btn btn-ghost btn-full btn-help" type="button" style="margin-top:12px;">How to Play</button>
@@ -46,7 +46,7 @@
 
     <!-- MULTI-CHROMEBOOK SETUP / LOBBY -->
     <section id="scrMulti" class="card hide">
-      <h2>Lobby — Separate Chromebooks</h2>
+      <h2>Lobby — Multiplayer</h2>
 
       <div style="margin-bottom:12px;">
         <label for="nameInput">Your Name</label>
@@ -54,6 +54,11 @@
       </div>
 
       <div id="lobbyNotIn">
+        <label>Visibility</label>
+        <div class="seg vis-seg">
+          <button data-vis="public" type="button">Public</button>
+          <button data-vis="private" class="active" type="button">Private</button>
+        </div>
         <button class="btn btn-good btn-full" id="btnCreateLobby" type="button">Create Lobby (make a new code)</button>
         <div class="row" style="margin-top:12px;">
           <div style="flex:1; min-width:140px;">
@@ -65,6 +70,10 @@
           </div>
         </div>
         <p class="fb-status" id="lobbyMsg" style="color:var(--accent);"></p>
+        <div style="margin-top:4px;">
+          <label>Public Lobbies</label>
+          <div id="publicLobbiesList"></div>
+        </div>
       </div>
 
       <div id="lobbyIn" class="hide">
@@ -91,6 +100,11 @@
             <label for="roundInput">Start Round</label>
             <input id="roundInput" type="number" value="1" min="1" max="50" />
           </div>
+        </div>
+        <label>Visibility</label>
+        <div class="seg vis-seg">
+          <button data-vis="public" type="button">Public</button>
+          <button data-vis="private" class="active" type="button">Private</button>
         </div>
       </div>
 
@@ -236,12 +250,12 @@
         <li><strong>Scoring:</strong> green = hit, red = wrong pick, dashed = missed target. Then swap roles for the next round — your score carries over.</li>
       </ul>
 
-      <h3>1 Chromebook</h3>
+      <h3>Local Play</h3>
       <p>Pass &amp; play: Player 1 looks and writes, then passes the Chromebook to Player 2 behind the privacy screen.</p>
 
-      <h3>Separate Chromebooks</h3>
+      <h3>Multiplayer</h3>
       <ul>
-        <li>Player 1 sets the difficulty on the home screen, creates a lobby, and shares the code (or invite link).</li>
+        <li>Player 1 creates a lobby — public (listed for anyone to join) or private (code only) — and shares the code or invite link.</li>
         <li>Player 2 joins with that code. Both players appear by name in the lobby list.</li>
         <li>Player 1 taps Looker, memorizes, writes, and locks the note — it appears on Player 2's screen automatically.</li>
         <li>Player 2 taps Picker and makes their 3 picks; Player 1 sees the result.</li>

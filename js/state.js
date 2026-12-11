@@ -29,6 +29,9 @@ export const state = {
   isHost: false,
   lobbySettings: null,
   lobbySettingsUnsub: null,
+  lobbyVisibility: "private",
+  publicLobbies: {},
+  publicUnsub: null,
   heartbeatId: null,
   lastRoomVal: null,
   waitTimerId: null

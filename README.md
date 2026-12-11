@@ -77,7 +77,10 @@ the waiting screen, so both players can confirm they're connected to the
 same lobby before a round starts. The player who created the lobby is
 its host: only the host sees/edits game settings (difficulty and start
 round) in the lobby, and those sync live to the other player via
-`lobbySettings/<CODE>` (non-hosts see them read-only).
+`lobbySettings/<CODE>` (non-hosts see them read-only). The host also
+chooses whether the lobby is **public** (listed under Public Lobbies
+for anyone to join, via the separate `publicLobbies/<CODE>` directory)
+or **private** (joinable only with its code, never listed).
 
 ## How multiplayer syncs
 

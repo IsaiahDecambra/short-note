@@ -1,8 +1,8 @@
 import { state } from "./state.js";
 import { DIFFS } from "./constants.js";
 import { $, storageGet, storageSet, typedName } from "./util.js";
-import { syncDiffUI, showHandoffResult, renderPlayerLists, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
-import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings } from "./rooms.js";
+import { syncDiffUI, syncVisibilityUI, renderPublicLobbies, showHandoffResult, renderPlayerLists, updateWaitingDiagnostics, updateLobbyUI, showScreen, setHelpPauseHandlers, openHelp, closeHelp } from "./ui.js";
+import { sanitizeRoomCode, fbUpdateRoom, fbUnsubscribe, subscribeRoom, joinLobby, leaveLobby, getClientId, displayNameFor, lobbyPath, generateUniqueCode, randomRoomCode, setLobbySettings, subscribePublicLobbies, syncPublicLobby } from "./rooms.js";
 import { initFirebase, fbReadyWithTimeout, fbUpdate } from "./firebase-client.js";
 import { buildBoard } from "./board.js";
 import { openLookReady, startLookTimer, pauseLookTimer, resumeLookTimer } from "./look.js";
@@ -81,6 +81,7 @@ function handleLobbySettings() {
   if (!s) return;
   if (DIFFS[s.diff]) state.diff = s.diff;
   if (s.round) state.round = s.round;
+  if (s.visibility === "public" || s.visibility === "private") state.lobbyVisibility = s.visibility;
   $("roundInput").value = state.round;
   syncDiffUI();
   updateLobbyUI();
@@ -90,7 +91,8 @@ async function joinLobbyUI(role, opts = {}) {
   const ok = await joinLobby(role, {
     onPlayers: handleLobbyPlayers,
     onSettings: handleLobbySettings,
-    host: !!opts.host
+    host: !!opts.host,
+    visibility: opts.visibility || "private"
   });
   updateLobbyUI();
   return ok;
@@ -105,6 +107,30 @@ document.addEventListener("click", (e) => {
   state.diff = btn.dataset.diff;
   syncDiffUI();
   if (state.inLobby && state.isHost) setLobbySettings({ diff: state.diff });
+});
+
+// Visibility buttons: pre-create choice in the not-in-lobby panel, and
+// the host's toggle in host settings. Only the host publishes changes.
+document.addEventListener("click", (e) => {
+  const btn = e.target.closest("button[data-vis]");
+  if (!btn) return;
+  state.lobbyVisibility = btn.dataset.vis;
+  syncVisibilityUI();
+  if (state.inLobby && state.isHost) {
+    setLobbySettings({ visibility: state.lobbyVisibility }).then(() => syncPublicLobby());
+  }
+});
+
+// Joining a public lobby from the browsable list.
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-join-code]");
+  if (!btn) return;
+  const code = sanitizeRoomCode(btn.dataset.joinCode);
+  if (!code) return;
+  state.room = code;
+  $("roomInput").value = code;
+  $("lobbyMsg").textContent = "";
+  await joinLobbyUI("");
 });
 
 $("roundInput").addEventListener("change", () => {
@@ -141,13 +167,20 @@ $("nameInput").addEventListener("input", () => {
   }
 });
 
+// Host name changes also update the public listing label.
+$("nameInput").addEventListener("change", () => {
+  if (state.inLobby && state.isHost) {
+    setLobbySettings({ hostName: displayNameFor(state.fbRole) }).then(() => syncPublicLobby());
+  }
+});
+
 $("btnCreateLobby").addEventListener("click", async () => {
   await fbReadyWithTimeout(4000);
   const code = await generateUniqueCode();
   state.room = code;
   $("roomInput").value = code;
   $("lobbyMsg").textContent = "";
-  await joinLobbyUI("", { host: true });
+  await joinLobbyUI("", { host: true, visibility: state.lobbyVisibility });
   updateLobbyUI();
 });
 
@@ -407,6 +440,7 @@ const fbInitPromise = initFirebase();
 // If we joined as Picker before Firebase finished loading (waiting
 // screen), subscribe automatically once it's ready.
 fbInitPromise.then(() => {
+  if (state.fbReady) subscribePublicLobbies(renderPublicLobbies);
   if (state.fbReady && state.fbRole === "picker" && !state.fbUnsub && state.currentScreen === "scrWaiting") {
     subscribeRoom(subscribeOpts);
   }

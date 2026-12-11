@@ -42,6 +42,7 @@ export function subscribeLobbySettings(onSettings) {
       state.lobbySettings = snap.val() || null;
       state.isHost = !!state.lobbySettings && state.lobbySettings.hostId === state.clientId;
       lobbySettingsCallback?.();
+      syncPublicLobby();
     }, (err) => console.warn("[firebase] lobby settings listener error:", err));
   } catch (err) {
     console.warn("[firebase] subscribeLobbySettings failed:", err);
@@ -61,6 +62,49 @@ export async function setLobbySettings(partial) {
   } catch (err) {
     console.warn("[firebase] lobby settings update failed:", err);
     return false;
+  }
+}
+
+// Public-lobby directory: only lobbies the host marked public appear
+// here, so private codes stay out of the browsable list. Only the host
+// client maintains its own entry (on settings changes and on leave).
+export function publicLobbyPath() {
+  return `publicLobbies/${sanitizeRoomCode(state.room) || "NOTE-42"}`;
+}
+
+export async function syncPublicLobby() {
+  if (!state.fbReady || !state.isHost) return;
+  try {
+    if (state.lobbySettings?.visibility === "public") {
+      await withTimeout(
+        fbSet(publicLobbyPath(), {
+          hostName: state.lobbySettings.hostName || state.myName || "Player",
+          diff: state.diff,
+          round: state.round,
+          updatedAt: Date.now()
+        }),
+        4000,
+        null
+      );
+    } else {
+      await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
+    }
+  } catch { /* already gone */ }
+}
+
+export function subscribePublicLobbies(onChange) {
+  if (state.publicUnsub) {
+    try { state.publicUnsub(); } catch { /* already gone */ }
+    state.publicUnsub = null;
+  }
+  if (!state.fbReady) return;
+  try {
+    state.publicUnsub = fbOnValue("publicLobbies", (snap) => {
+      state.publicLobbies = snap.val() || {};
+      onChange?.();
+    }, (err) => console.warn("[firebase] public lobbies listener error:", err));
+  } catch (err) {
+    console.warn("[firebase] subscribePublicLobbies failed:", err);
   }
 }
 
@@ -149,7 +193,7 @@ export function unsubscribeLobby() {
   }
 }
 
-export async function joinLobby(role, { onPlayers, onSettings, host = false } = {}) {
+export async function joinLobby(role, { onPlayers, onSettings, host = false, visibility = "private" } = {}) {
   const code = sanitizeRoomCode(state.room);
   if (!code) return false;
   state.room = code;
@@ -174,7 +218,7 @@ export async function joinLobby(role, { onPlayers, onSettings, host = false } = 
       subscribeLobbySettings(onSettings);
       if (host) {
         state.isHost = true;
-        await setLobbySettings({ diff: state.diff, round: state.round });
+        await setLobbySettings({ diff: state.diff, round: state.round, visibility, hostName: state.myName });
       }
       startHeartbeat();
     } catch (err) {
@@ -210,6 +254,7 @@ export async function leaveLobby() {
       await withTimeout(fbRemove(playerPath), 3000, null);
       if (wasHost) {
         await withTimeout(fbRemove(lobbySettingsPath()), 3000, null);
+        await withTimeout(fbRemove(publicLobbyPath()), 3000, null);
       }
     } catch { /* already gone */ }
   }
