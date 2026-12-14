@@ -92,11 +92,6 @@ function handleLobbyPlayers() {
   updateLobbyUI();
   maybeEnterPickPhase();
   maybeAdvanceFormerLooker();
-  const presenceRoleNow = state.lobbyPlayers?.[state.clientId]?.role || "";
-  if (state.prevPresenceRole === "picker" && presenceRoleNow === "looker" && state.currentScreen === "scrWaiting") {
-    startAsLooker();
-  }
-  state.prevPresenceRole = presenceRoleNow;
 }
 function handleChat() {
   renderChat();
