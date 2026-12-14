@@ -442,7 +442,9 @@ export async function startRelayRound(nextRound) {
     const diff = state.lobbySettings?.diff || state.diff || "normal";
     const startIndex = (round - 1) % order.length;
     const now = Date.now();
-    await withTimeout(fbRemove(notesPath()), 3000, null);
+    for (const pid of order) {
+      try { await withTimeout(fbRemove(`${notesPath()}/${pid}`), 3000, null); } catch {  }
+    }
     await fbSet(relayPath(), {
       round,
       diff,
