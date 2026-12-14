@@ -31,6 +31,7 @@ export const state = {
   publicUnsub: null,
   lastFinishedRound: null,
   startingLooker: false,
+  prevPresenceRole: "",
   classicRoundActive: false,
   formerLookerAdvanceTimer: null,
   lastClassicStartAt: null,
