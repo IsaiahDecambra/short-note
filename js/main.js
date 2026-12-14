@@ -336,7 +336,9 @@ async function startAsLooker() {
   }
   state.startingLooker = false;
   state.classicRoundActive = true;
-  openLookReady();
+  buildBoard();
+  state.note = "";
+  startLookTimer();
   return true;
 }
 async function claimLookerRole() {
