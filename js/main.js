@@ -65,6 +65,10 @@ function onRoomSnapshot(v) {
       if (state.currentScreen === "scrMulti") showScreen("scrWaiting");
     }
   } else if (state.fbRole === "looker") {
+    if (v.status === "waiting" && (state.currentScreen === "scrMulti" || state.currentScreen === "scrWaiting")) {
+      const pickerPresent = Object.values(state.lobbyPlayers || {}).some((p) => p?.role === "picker" && isFreshPlayer(p));
+      if (pickerPresent) startAsLooker();
+    }
     if (v.status === "done" && v.note) {
       showHandoffResult(v);
       state.classicRoundActive = false;
@@ -349,6 +353,7 @@ async function claimLookerRole() {
   fbUnsubscribe();
   state.fbRole = "looker";
   await joinLobbyUI("looker");
+  await subscribeRoom(subscribeOpts);
   updateLobbyUI();
 }
 $("btnMultiLooker").addEventListener("click", claimLookerRole);
@@ -370,9 +375,17 @@ $("chatInput").addEventListener("keydown", (e) => {
 document.addEventListener("click", async (e) => {
   if (!e.target.closest(".btn-classic-start")) return;
   if (!state.isHost || !state.inLobby) return;
-  const started = await setLobbySettings({ roundStartedAt: Date.now(), round: state.round });
+  await setLobbySettings({ roundStartedAt: Date.now(), round: state.round });
+  await fbUpdateRoom({
+    round: state.round,
+    diff: state.diff,
+    status: "waiting",
+    note: null,
+    picks: null,
+    hits: null
+  });
   if (state.fbRole === "looker") await startAsLooker();
-  else if (state.fbRole === "picker" && !started) await enterPickerWaiting();
+  else if (state.fbRole === "picker") await enterPickerWaiting();
 });
 $("btnMultiPicker").addEventListener("click", async () => {
   const code = sanitizeRoomCode($("roomInput").value);
@@ -388,6 +401,7 @@ $("btnMultiPicker").addEventListener("click", async () => {
   state.fbRole = "picker";
   state.lastRoomVal = null;
   await joinLobbyUI("picker");
+  await subscribeRoom(subscribeOpts);
   updateLobbyUI();
 });
 async function enterPickerWaiting() {
